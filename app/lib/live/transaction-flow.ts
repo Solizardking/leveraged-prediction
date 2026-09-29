@@ -1376,27 +1376,36 @@ export async function createGameSessionFlow(
   let session: StoredGameSession;
   let sessionInstructions: TransactionInstruction[] = [];
   let sessionSigners: Signer[] = [];
-  if (options.existingSession) {
-    await validateSessionTokenInContext(
-      context.baseConnection,
-      user,
-      context.programId,
-      options.existingSession,
-    );
+  let existingSession = options.existingSession ?? null;
+  if (existingSession) {
+    try {
+      await validateSessionTokenInContext(
+        context.baseConnection,
+        user,
+        context.programId,
+        existingSession,
+      );
+    } catch {
+      // The stored session is saved before its setup transaction lands, so a rejected or dropped
+      // setup (or an expired session) leaves a token that is not on the base layer. Start fresh.
+      existingSession = null;
+    }
+  }
+  if (existingSession) {
     if (
-      options.existingSession.setupComplete &&
-      options.existingSession.allowanceMinor === allowanceMinor.toString()
+      existingSession.setupComplete &&
+      existingSession.allowanceMinor === allowanceMinor.toString()
     ) {
-      await validateGameSession(user, options.existingSession);
-      options.onSessionAvailable?.(options.existingSession);
+      await validateGameSession(user, existingSession);
+      options.onSessionAvailable?.(existingSession);
       onProgress({
         phase: "ready",
         message: "Existing session is ready · no setup transaction needed",
       });
-      return options.existingSession;
+      return existingSession;
     }
     session = {
-      ...options.existingSession,
+      ...existingSession,
       allowanceMinor: allowanceMinor.toString(),
       setupComplete: false,
     };
@@ -2134,11 +2143,20 @@ async function positionMatchesIntent(
   );
 }
 
+// Intents saved before lastValidBlockHeight was recorded; ER blockhashes expire in about a minute.
+const LEGACY_INTENT_EXPIRY_MS = 2 * 60_000;
+
 export async function recoverOpenPositionIntent(
   user: PublicKey,
   intent: OpenPositionIntent,
 ): Promise<OpenFlowResult> {
   const context = await loadWriteContext(user);
+  // Read the ER clock and Market before UserPositions so a play that lands in between still
+  // shows up as accepted below.
+  const [blockHeight, marketInfo] = await Promise.all([
+    context.erConnection.getBlockHeight("confirmed"),
+    context.erConnection.getAccountInfo(context.market, "confirmed"),
+  ]);
   if (await positionMatchesIntent(context, intent)) {
     return { intent: updateIntent(intent, { status: "accepted", message: "Play accepted" }), accepted: true };
   }
@@ -2176,6 +2194,24 @@ export async function recoverOpenPositionIntent(
         intent: updateIntent(intent, {
           status: "failed",
           message: "Account setup confirmed. Press play again to continue safely.",
+        }),
+        accepted: false,
+      };
+    }
+  }
+  if (intent.nonce !== undefined) {
+    // open_position requires nonce == market.next_position_nonce, and an expired blockhash can
+    // never land, so either condition means this play is final and cannot execute later.
+    const nonceConsumed = marketInfo !== null &&
+      decodeMarket(Buffer.from(marketInfo.data)).nextPositionNonce > intent.nonce;
+    const blockhashExpired = intent.lastValidBlockHeight !== undefined
+      ? blockHeight > intent.lastValidBlockHeight
+      : Date.now() - intent.createdAt > LEGACY_INTENT_EXPIRY_MS;
+    if (nonceConsumed || blockhashExpired) {
+      return {
+        intent: updateIntent(intent, {
+          status: "failed",
+          message: "The previous play is no longer pending. Check Your Plays, then play again.",
         }),
         accepted: false,
       };
@@ -2248,6 +2284,7 @@ export async function openPositionFlow(
     intent = updateIntent(intent, {
       status: "submitting",
       nonce: quote.nextPositionNonce,
+      lastValidBlockHeight: prepared.blockhash.lastValidBlockHeight,
       erEndpoint: prepared.erEndpoint,
       message: "Signing with your active session",
     });

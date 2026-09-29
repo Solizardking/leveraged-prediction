@@ -74,7 +74,11 @@ export function useGameSession() {
         setSession(null);
         setRemainingAllowanceUsd(null);
         setProgress(null);
-        setError(cause instanceof Error ? cause.message : "Stored session is no longer valid");
+        // An unfinished setup whose token never landed is simply discarded; only report sessions
+        // that were once playable.
+        setError(stored.setupComplete
+          ? cause instanceof Error ? cause.message : "Stored session is no longer valid"
+          : null);
       }
     } finally {
       setChecking(false);
