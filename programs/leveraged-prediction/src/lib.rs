@@ -387,6 +387,31 @@ mod address_tests {
     }
 
     #[test]
+    fn faucet_stats_pda_is_a_singleton_distinct_from_other_global_pdas() {
+        let (stats, bump) = Pubkey::find_program_address(&[state::FAUCET_STATS_SEED], &crate::ID);
+        let (same_stats, same_bump) =
+            Pubkey::find_program_address(&[state::FAUCET_STATS_SEED], &crate::ID);
+        let (config, _) = Pubkey::find_program_address(&[CONFIG_SEED], &crate::ID);
+        let wallet = Pubkey::new_unique();
+        let (receipt, _) =
+            Pubkey::find_program_address(&[CLAIM_RECEIPT_SEED, wallet.as_ref()], &crate::ID);
+
+        // One global counter account: the address never depends on the
+        // claiming wallet, and it cannot collide with the config or any
+        // per-wallet receipt.
+        assert_eq!(stats, same_stats);
+        assert_eq!(bump, same_bump);
+        assert_ne!(stats, config);
+        assert_ne!(stats, receipt);
+    }
+
+    #[test]
+    fn faucet_claim_cap_and_stats_layout_are_locked() {
+        assert_eq!(state::FAUCET_CLAIM_CAP, 100);
+        assert_eq!(8 + state::FaucetStats::INIT_SPACE, 17);
+    }
+
+    #[test]
     fn claim_receipt_layout_and_event_payload_are_locked() {
         assert_eq!(8 + state::ClaimReceipt::INIT_SPACE, 89);
         let claimed = FaucetClaimed {

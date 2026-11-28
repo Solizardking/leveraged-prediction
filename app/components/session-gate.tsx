@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import type { SessionProgress } from "@/app/lib/live/transaction-flow";
 
 type StepState = "pending" | "active" | "complete" | "error";
@@ -49,6 +49,8 @@ interface SessionGateProps {
   error: string | null;
   faucetAvailable: boolean;
   faucetBusy: boolean;
+  /** Animated claim panel; replaces the plain fund button when provided. */
+  faucetClaim?: ReactNode;
   onStart(amountUsd: number): void;
   onFund(): void;
   onDismiss(): void;
@@ -64,6 +66,7 @@ export function SessionGate({
   error,
   faucetAvailable,
   faucetBusy,
+  faucetClaim,
   onStart,
   onFund,
   onDismiss,
@@ -172,7 +175,7 @@ export function SessionGate({
               ? "Continue setup"
               : "Deposit and activate session"}
         </button>
-        {faucetAvailable ? (
+        {faucetClaim ?? (faucetAvailable ? (
           <button
             className="session-fund"
             disabled={busy || faucetBusy}
@@ -181,7 +184,7 @@ export function SessionGate({
           >
             {faucetBusy ? "Getting test funds…" : "Get devnet test funds"}
           </button>
-        ) : null}
+        ) : null)}
         <small className="session-note">
           Two wallet approvals total: everything durable and the deposit happen on base,
           then the play allowance is approved on the ER.

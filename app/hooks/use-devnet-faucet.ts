@@ -1,15 +1,24 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import type { FaucetClaimPhase } from "@/app/components/faucet-claim-anim";
 
 interface FaucetInfo {
   enabled: boolean;
   targetSol: number;
   targetUsdc: number;
+  totalClaims?: number | null;
+  claimCap?: number;
+  claimsRemaining?: number | null;
+  alreadyClaimed?: boolean | null;
 }
 
-interface FaucetResult extends FaucetInfo {
+export interface FaucetResult extends FaucetInfo {
   ok: boolean;
+  signatures?: {
+    sol: string | null;
+    usdc: string | null;
+  };
   balances: {
     sol: number;
     baseUsdc: number;
@@ -76,10 +85,17 @@ export function useDevnetFaucet(
   const [message, setMessage] = useState<string | null>(null);
   const [tone, setTone] = useState<FaucetTone>("success");
   const [actionUrl, setActionUrl] = useState<string | null>(null);
+  const [claimPhase, setClaimPhase] = useState<FaucetClaimPhase>("idle");
+  const [lastResult, setLastResult] = useState<FaucetResult | null>(null);
+  const [claimError, setClaimError] = useState<string | null>(null);
+  const [statusNonce, setStatusNonce] = useState(0);
 
   useEffect(() => {
     let active = true;
-    fetch("/api/devnet-faucet", { cache: "no-store" })
+    const query = walletAddress
+      ? `?wallet=${encodeURIComponent(walletAddress)}`
+      : "";
+    fetch(`/api/devnet-faucet${query}`, { cache: "no-store" })
       .then(async (response) => {
         const body = await response.json() as FaucetInfo;
         if (active && response.ok) setInfo(body);
@@ -88,11 +104,14 @@ export function useDevnetFaucet(
     return () => {
       active = false;
     };
-  }, []);
+  }, [walletAddress, statusNonce]);
 
   const fund = useCallback(async () => {
     if (!walletAddress || busy) return;
     setBusy(true);
+    setClaimPhase("claiming");
+    setClaimError(null);
+    setLastResult(null);
     setMessage("Requesting devnet SOL and test USDC…");
     setTone("success");
     setActionUrl(null);
@@ -107,7 +126,9 @@ export function useDevnetFaucet(
         throw new Error("error" in body && body.error ? body.error : `Test funds failed (${response.status})`);
       }
       onBalanceReady?.(body.balances.arenaUsdc);
+      setLastResult(body);
       if (isSolOnlyFaucetFailure(body)) {
+        setClaimPhase("partial");
         setMessage(devnetFaucetSolFailureMessage(body));
         setTone("warning");
         setActionUrl(SOLANA_DEVNET_FAUCET_URL);
@@ -122,18 +143,28 @@ export function useDevnetFaucet(
         await refresh();
         throw new Error(body.errors.join(" · ") || "One of the test-funds steps failed");
       }
+      setClaimPhase("success");
       setMessage(devnetFaucetSuccessMessage(body));
       setTone("success");
       await refresh();
       window.setTimeout(() => setMessage(null), 3_500);
     } catch (cause) {
+      const text = cause instanceof Error ? cause.message : "Test-funds request failed";
+      setClaimPhase("error");
+      setClaimError(text);
       setTone("error");
       setActionUrl(null);
-      setMessage(cause instanceof Error ? cause.message : "Test-funds request failed");
+      setMessage(text);
     } finally {
       setBusy(false);
+      setStatusNonce((nonce) => nonce + 1);
     }
   }, [busy, onBalanceReady, refresh, walletAddress]);
+
+  const dismissClaim = useCallback(() => {
+    setClaimPhase("idle");
+    setClaimError(null);
+  }, []);
 
   return {
     available: Boolean(info?.enabled),
@@ -143,6 +174,14 @@ export function useDevnetFaucet(
     actionUrl,
     targetSol: info?.targetSol ?? null,
     targetUsdc: info?.targetUsdc ?? null,
+    totalClaims: info?.totalClaims ?? null,
+    claimCap: info?.claimCap ?? 100,
+    claimsRemaining: info?.claimsRemaining ?? null,
+    alreadyClaimed: info?.alreadyClaimed ?? null,
+    claimPhase,
+    lastResult,
+    claimError,
+    dismissClaim,
     fund,
   };
 }

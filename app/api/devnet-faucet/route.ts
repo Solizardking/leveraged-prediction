@@ -3,6 +3,7 @@ import { PublicKey } from "@solana/web3.js";
 import {
   devnetFaucetInfo,
   fundDevnetWallet,
+  readFaucetClaimStatus,
 } from "@/app/lib/live/devnet-faucet";
 
 export const dynamic = "force-dynamic";
@@ -25,8 +26,18 @@ function isSameOrigin(request: NextRequest): boolean {
   }
 }
 
-export async function GET() {
-  return noStore(devnetFaucetInfo());
+export async function GET(request: NextRequest) {
+  const walletParam = request.nextUrl.searchParams.get("wallet");
+  let wallet: PublicKey | undefined;
+  if (walletParam) {
+    try {
+      wallet = new PublicKey(walletParam);
+    } catch {
+      wallet = undefined;
+    }
+  }
+  const claimStatus = await readFaucetClaimStatus(wallet);
+  return noStore({ ...devnetFaucetInfo(), ...claimStatus });
 }
 
 export async function POST(request: NextRequest) {

@@ -57,8 +57,13 @@ describe("devnet faucet cooldown", () => {
 });
 
 import { PublicKey } from "@solana/web3.js";
-import { claimReceiptPda } from "@/app/lib/live/pdas";
+import { claimReceiptPda, faucetStatsPda } from "@/app/lib/live/pdas";
 import { claimFaucetInstruction } from "@/app/lib/live/instructions";
+import {
+  assertFaucetCapNotReached,
+  decodeFaucetTotalClaims,
+  FAUCET_CLAIM_CAP,
+} from "@/app/lib/live/devnet-faucet";
 
 describe("one-claim receipt wiring", () => {
   const programId = new PublicKey("LnZGGLELewDTyeGU2QiyrB7sZ3VJ4P9QpMQW85NAqhz");
@@ -79,6 +84,7 @@ describe("one-claim receipt wiring", () => {
       authority,
       wallet,
       claimReceipt: claimReceiptPda(programId, wallet),
+      faucetStats: faucetStatsPda(programId),
       protocolConfig: Keypair.generate().publicKey,
       collateralMint: Keypair.generate().publicKey,
     }, 100_000_000n);
@@ -92,5 +98,47 @@ describe("one-claim receipt wiring", () => {
     expect(instruction.keys[2]).toMatchObject({
       pubkey: claimReceiptPda(programId, wallet), isWritable: true,
     });
+    expect(instruction.keys[3]).toMatchObject({
+      pubkey: faucetStatsPda(programId), isSigner: false, isWritable: true,
+    });
+  });
+});
+
+describe("first-100 faucet cap", () => {
+  const programId = new PublicKey("LnZGGLELewDTyeGU2QiyrB7sZ3VJ4P9QpMQW85NAqhz");
+
+  function statsData(totalClaims: bigint): Buffer {
+    // 8-byte Anchor discriminator, then total_claims u64 LE, then bump.
+    const data = Buffer.alloc(17);
+    data.writeBigUInt64LE(totalClaims, 8);
+    return data;
+  }
+
+  it("derives one global stats PDA independent of the claiming wallet", () => {
+    const wallet = Keypair.generate().publicKey;
+    expect(faucetStatsPda(programId).toBase58())
+      .toBe(faucetStatsPda(programId).toBase58());
+    expect(faucetStatsPda(programId).toBase58())
+      .not.toBe(claimReceiptPda(programId, wallet).toBase58());
+  });
+
+  it("refuses before minting once the stats counter reaches the cap", () => {
+    expect(FAUCET_CLAIM_CAP).toBe(100n);
+    expect(decodeFaucetTotalClaims(statsData(100n))).toBe(100n);
+    expect(() => assertFaucetCapNotReached(decodeFaucetTotalClaims(statsData(100n))))
+      .toThrow("The first 100 faucet claims are gone — this wallet cannot claim");
+    expect(() => assertFaucetCapNotReached(decodeFaucetTotalClaims(statsData(150n))))
+      .toThrow("The first 100 faucet claims are gone");
+  });
+
+  it("proceeds at 99 claims and when the stats account does not exist yet", () => {
+    expect(decodeFaucetTotalClaims(statsData(99n))).toBe(99n);
+    expect(() => assertFaucetCapNotReached(decodeFaucetTotalClaims(statsData(99n))))
+      .not.toThrow();
+    expect(decodeFaucetTotalClaims(null)).toBe(0n);
+    expect(decodeFaucetTotalClaims(undefined)).toBe(0n);
+    expect(decodeFaucetTotalClaims(Buffer.alloc(4))).toBe(0n);
+    expect(() => assertFaucetCapNotReached(decodeFaucetTotalClaims(null)))
+      .not.toThrow();
   });
 });

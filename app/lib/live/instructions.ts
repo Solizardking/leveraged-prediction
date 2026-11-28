@@ -328,6 +328,7 @@ export function claimFaucetInstruction(
     authority: PublicKey;
     wallet: PublicKey;
     claimReceipt: PublicKey;
+    faucetStats: PublicKey;
     protocolConfig: PublicKey;
     collateralMint: PublicKey;
   },
@@ -340,6 +341,7 @@ export function claimFaucetInstruction(
       { pubkey: accounts.authority, isSigner: true, isWritable: true },
       { pubkey: accounts.wallet, isSigner: false, isWritable: false },
       { pubkey: accounts.claimReceipt, isSigner: false, isWritable: true },
+      { pubkey: accounts.faucetStats, isSigner: false, isWritable: true },
       { pubkey: accounts.protocolConfig, isSigner: false, isWritable: false },
       { pubkey: accounts.collateralMint, isSigner: false, isWritable: false },
       { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },

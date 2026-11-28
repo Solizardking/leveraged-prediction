@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { CommandDeck } from "@/app/components/command-deck";
 import { BrandMark } from "@/app/components/brand-mark";
+import { FaucetClaim } from "@/app/components/faucet-claim";
 import { FaucetToast } from "@/app/components/faucet-toast";
 import { PriceArena } from "@/app/components/price-arena";
 import { YourPlays } from "@/app/components/your-plays";
@@ -315,6 +316,22 @@ export function GameArena() {
         error={session.error}
         faucetAvailable={faucet.available}
         faucetBusy={faucet.busy}
+        faucetClaim={faucet.available ? (
+          <FaucetClaim
+            walletAddress={wallet.address}
+            targetSol={faucet.targetSol}
+            targetUsdc={faucet.targetUsdc}
+            claimCap={faucet.claimCap}
+            claimsRemaining={faucet.claimsRemaining}
+            alreadyClaimed={faucet.alreadyClaimed}
+            phase={faucet.claimPhase}
+            lastResult={faucet.lastResult}
+            error={faucet.claimError}
+            onClaim={() => void faucet.fund()}
+            onConnect={() => void wallet.connect()}
+            onDismissClaim={faucet.dismissClaim}
+          />
+        ) : undefined}
         onStart={(amount) => {
           void session.start(amount).then(async (ready) => {
             if (ready) {

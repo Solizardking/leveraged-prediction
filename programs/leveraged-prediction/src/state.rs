@@ -40,6 +40,26 @@ pub struct ClaimReceipt {
     pub bump: u8,
 }
 
+/// Seed for the singleton [`FaucetStats`] PDA.
+pub const FAUCET_STATS_SEED: &[u8] = b"faucet_stats";
+
+/// Hard cap on total devnet faucet claims across all wallets: only the
+/// first `FAUCET_CLAIM_CAP` wallets can ever claim.
+pub const FAUCET_CLAIM_CAP: u64 = 100;
+
+/// Global counter of successful devnet faucet claims, held in a singleton
+/// PDA under seeds `[FAUCET_STATS_SEED]`. Unlike [`ProtocolConfig`] (whose
+/// layout is frozen by the live devnet account), this account is new, so
+/// the first-100 cap can be enforced without touching existing state. The
+/// `claim_faucet` handler increments `total_claims` exactly once per
+/// successful first claim and refuses every claim once the cap is hit.
+#[account]
+#[derive(InitSpace)]
+pub struct FaucetStats {
+    pub total_claims: u64,
+    pub bump: u8,
+}
+
 #[account]
 #[derive(InitSpace)]
 pub struct Market {
@@ -181,6 +201,8 @@ mod tests {
     #[test]
     fn account_storage_budget_is_locked() {
         assert_eq!(ClaimReceipt::INIT_SPACE, 81);
+        assert_eq!(FaucetStats::INIT_SPACE, 9);
+        assert_eq!(8 + FaucetStats::INIT_SPACE, 17);
         assert_eq!(ProtocolConfig::INIT_SPACE, 97);
         assert_eq!(Market::INIT_SPACE, 108);
         assert_eq!(CompactPosition::INIT_SPACE, 55);

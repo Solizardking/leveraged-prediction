@@ -22,6 +22,7 @@ import { decodeProtocolConfig } from "@/app/lib/live/decode";
 import { claimFaucetInstruction } from "@/app/lib/live/instructions";
 import {
   claimReceiptPda,
+  faucetStatsPda,
   marketPda,
   protocolConfigPda,
 } from "@/app/lib/live/pdas";
@@ -96,6 +97,28 @@ export function requiredTopUp(target: bigint, ...balances: bigint[]): bigint {
   return current >= target ? 0n : target - current;
 }
 
+/// Global cap on devnet faucet claims, mirrored from the program's
+/// FAUCET_CLAIM_CAP: only the first 100 wallets can ever claim.
+export const FAUCET_CLAIM_CAP = 100n;
+
+/// Reads `total_claims` out of a FaucetStats account's data (8-byte Anchor
+/// discriminator, then the u64 counter little-endian). A missing or
+/// truncated account means no successful claim has been recorded yet.
+export function decodeFaucetTotalClaims(
+  data: Buffer | Uint8Array | null | undefined,
+): bigint {
+  if (!data || data.length < 16) return 0n;
+  return Buffer.from(data).readBigUInt64LE(8);
+}
+
+export function assertFaucetCapNotReached(totalClaims: bigint): void {
+  if (totalClaims >= FAUCET_CLAIM_CAP) {
+    throw new Error(
+      "The first 100 faucet claims are gone — this wallet cannot claim",
+    );
+  }
+}
+
 export function isDevnetFaucetEnabled(): boolean {
   const config = readLiveConfig();
   if (!isTrustedDevnetRpc(config.baseRpcEndpoint)) return false;
@@ -110,6 +133,66 @@ export function devnetFaucetInfo() {
     targetSol: DEVNET_FAUCET_SOL_LAMPORTS / LAMPORTS_PER_SOL,
     targetUsdc: Number(DEVNET_FAUCET_USDC_MINOR) / 1_000_000,
   };
+}
+
+export interface FaucetClaimStatus {
+  totalClaims: number | null;
+  claimCap: number;
+  claimsRemaining: number | null;
+  alreadyClaimed: boolean | null;
+}
+
+/// Pure summary behind readFaucetClaimStatus: null inputs mean "unknown"
+/// (RPC unreachable or account not yet created) and stay null, except a
+/// missing stats account, which the caller passes as 0n (no claims yet).
+export function summarizeFaucetClaims(
+  totalClaims: bigint | null,
+  alreadyClaimed: boolean | null,
+): FaucetClaimStatus {
+  const cap = Number(FAUCET_CLAIM_CAP);
+  if (totalClaims === null) {
+    return { totalClaims: null, claimCap: cap, claimsRemaining: null, alreadyClaimed };
+  }
+  const total = Number(totalClaims);
+  return {
+    totalClaims: total,
+    claimCap: cap,
+    claimsRemaining: Math.max(0, cap - total),
+    alreadyClaimed,
+  };
+}
+
+/// Reads the on-chain claim state for the claim UI: the global FaucetStats
+/// counter (how many of the first 100 claims are gone) and, when a wallet
+/// is given, whether its ClaimReceipt already exists. Any read failure
+/// degrades to "unknown" (nulls) instead of failing the status request.
+export async function readFaucetClaimStatus(
+  wallet?: PublicKey,
+): Promise<FaucetClaimStatus> {
+  if (!isDevnetFaucetEnabled()) return summarizeFaucetClaims(null, null);
+  try {
+    const config = readLiveConfig();
+    const connection = new Connection(config.baseRpcEndpoint, "confirmed");
+    const statsPda = faucetStatsPda(config.programId);
+    const receiptPda = wallet ? claimReceiptPda(config.programId, wallet) : null;
+    const [statsInfo, receiptInfo] = await Promise.all([
+      connection.getAccountInfo(statsPda, "confirmed"),
+      receiptPda
+        ? connection.getAccountInfo(receiptPda, "confirmed")
+        : Promise.resolve(null),
+    ]);
+    const totalClaims = statsInfo && statsInfo.owner.equals(config.programId)
+      ? decodeFaucetTotalClaims(statsInfo.data)
+      : statsInfo
+        ? null
+        : 0n;
+    const alreadyClaimed = wallet
+      ? Boolean(receiptInfo && receiptInfo.owner.equals(config.programId))
+      : null;
+    return summarizeFaucetClaims(totalClaims, alreadyClaimed);
+  } catch {
+    return summarizeFaucetClaims(null, null);
+  }
 }
 
 function expandHome(path: string): string {
@@ -213,6 +296,15 @@ async function fundWallet(wallet: PublicKey): Promise<DevnetFaucetResult> {
       "This wallet has already claimed its test funds; the on-chain claim receipt prevents a second claim",
     );
   }
+  // Global first-100 cap, enforced on-chain by the FaucetStats counter and
+  // pre-checked here so a capped-out wallet is refused before any mint or
+  // airdrop. (Pre-upgrade the stats account never exists, reads as zero
+  // claims, and this check is inert; the program upgrade starts the count.)
+  const faucetStats = faucetStatsPda(config.programId);
+  const statsInfo = await baseConnection.getAccountInfo(faucetStats, "confirmed");
+  if (statsInfo && statsInfo.owner.equals(config.programId)) {
+    assertFaucetCapNotReached(decodeFaucetTotalClaims(statsInfo.data));
+  }
   const route = await getDelegationStatus(config.routerEndpoint, market.toBase58());
   if (!route.isDelegated || !route.fqdn) {
     throw new Error("Router did not return the active Market ER");
@@ -265,6 +357,7 @@ async function fundWallet(wallet: PublicKey): Promise<DevnetFaucetResult> {
             authority: authority.publicKey,
             wallet,
             claimReceipt,
+            faucetStats,
             protocolConfig,
             collateralMint,
           },
