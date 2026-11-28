@@ -230,6 +230,100 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--ink); outli
   text-underline-offset: 2px;
 }
 
+/* ── animated faucet claim (ported from pump-hybrid's faucet.css) ── */
+.faucet-claim { margin-top: 14px; border-top: 1px solid var(--hair); padding-top: 4px; }
+.faucet-claim-remaining { margin: 0 0 6px; text-align: center; color: var(--mut); font-size: 12.5px; font-weight: 600; }
+.faucet-claim-copy { margin: 0 0 10px; text-align: center; color: var(--mut); font-size: 13.5px; line-height: 1.45; }
+.faucet-claim-copy.success { color: var(--up); font-weight: 600; }
+.faucet-claim-copy.warning { color: var(--wait); font-weight: 600; }
+.faucet-claim-copy.error { color: var(--down); font-weight: 600; }
+.faucet-claim-button { border-color: var(--up); color: var(--up); font-weight: 700; }
+.faucet-claim-tx { display: block; margin: 0 0 10px; text-align: center; color: var(--ink); font-size: 13px; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+.faucet-claim-dismiss { display: block; margin: 6px auto 0; color: var(--mut); font-size: 13px; font-weight: 600; }
+.faucet-claim-steps { list-style: none; margin: 4px 0 12px; padding: 0; display: grid; gap: 6px; }
+.faucet-claim-steps li { display: flex; align-items: center; gap: 8px; color: var(--mut); font-size: 13px; }
+.faucet-claim-steps li em { margin-left: auto; font-style: normal; font-size: 12px; font-weight: 600; }
+.faucet-claim-steps li.active { color: var(--ink); font-weight: 600; }
+.faucet-claim-steps li.complete { color: var(--up); }
+.faucet-claim-steps li.error { color: var(--down); }
+.faucet-claim-step-dot { width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--hair); flex: none; }
+.faucet-claim-steps li.active .faucet-claim-step-dot { border-color: var(--up); animation: cfx-pulse 1s ease-in-out infinite; }
+.faucet-claim-steps li.complete .faucet-claim-step-dot { background: var(--up); border-color: var(--up); }
+.faucet-claim-steps li.error .faucet-claim-step-dot { background: var(--down); border-color: var(--down); }
+@keyframes cfx-pulse { 50% { transform: scale(1.35); } }
+
+.cfx { position: relative; width: 100%; max-width: 320px; margin: 2px auto 4px; }
+.cfx-svg { width: 100%; height: auto; display: block; overflow: visible; }
+.cfx-label { fill: var(--mut); font: 600 9px/1 ui-monospace, monospace; letter-spacing: .12em; }
+.cfx-pct { fill: var(--ink); font: 700 11px/1 ui-monospace, monospace; }
+.cfx-coin-t { fill: var(--bg); font: 800 9px/1 sans-serif; }
+.cfx-liq-a { stop-color: var(--up); stop-opacity: .95; }
+.cfx-liq-b { stop-color: var(--up); stop-opacity: .55; }
+.cfx-metal-a { stop-color: var(--ink); stop-opacity: .65; }
+.cfx-metal-b { stop-color: var(--ink); stop-opacity: .9; }
+.cfx-tank-frame { stroke: var(--hair); stroke-width: 3; }
+.cfx-tap-body { stroke: var(--hair); }
+.cfx-handle-stem { fill: var(--mut); }
+.cfx-handle-bar { fill: var(--up); }
+.cfx-wave { fill: var(--up); opacity: .3; animation: cfx-wave 3s linear infinite; }
+.cfx-liquid { transition: y .8s ease, height .8s ease; }
+@keyframes cfx-wave { to { transform: translateX(60px); } }
+.cfx-bubble { fill: #ffffff; opacity: 0; animation: cfx-bub 3.2s ease-in infinite; }
+.cfx-bubble.b2 { animation-delay: 1.1s; } .cfx-bubble.b3 { animation-delay: 2.1s; }
+@keyframes cfx-bub { 0% { opacity: 0; transform: translateY(0); } 20% { opacity: .8; } 100% { opacity: 0; transform: translateY(-120px); } }
+
+/* idle drip */
+.cfx-drip { fill: var(--up); opacity: 0; }
+.m-idle .cfx-drip { animation: cfx-drip 2.4s ease-in infinite; }
+@keyframes cfx-drip { 0% { opacity: 0; transform: translateY(-4px) scale(.4); } 25% { opacity: 1; transform: translateY(0) scale(1); } 45% { transform: translateY(0) scaleY(1.25); } 85% { opacity: 1; transform: translateY(92px); } 100% { opacity: 0; transform: translateY(96px); } }
+.cfx-drip, .cfx-coin, .cfx-puff, .cfx-splash circle { transform-box: fill-box; transform-origin: center; }
+
+/* pour */
+.cfx-pour { display: none; }
+.m-pour .cfx-pour { display: inline; }
+.m-pour .cfx-coin { animation: cfx-coin .9s cubic-bezier(.5,0,1,1) infinite; opacity: 0; }
+.cfx-coin-body { fill: var(--up); stroke: var(--ink); stroke-opacity: .25; stroke-width: 2; }
+@keyframes cfx-coin { 0% { opacity: 0; transform: translateY(0) rotate(0); } 10% { opacity: 1; } 90% { opacity: 1; } 100% { opacity: 0; transform: translateY(94px) rotate(200deg); } }
+.cfx-stream { fill: var(--up); opacity: .3; transform-box: fill-box; transform-origin: top; animation: cfx-stream .3s ease-out both; }
+@keyframes cfx-stream { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.m-pour .cfx-handle { transform: rotate(-35deg); }
+.cfx-handle { transform-box: fill-box; transform-origin: center bottom; transition: transform .3s ease; }
+.cfx-cup-body { fill: var(--card); stroke: var(--up); stroke-width: 2.5; }
+.cfx-cup-fill { fill: var(--up); opacity: .25; transform-box: fill-box; transform-origin: bottom; }
+.m-pour .cfx-cup-fill { animation: cfx-cupfill 2.2s ease-out forwards; }
+@keyframes cfx-cupfill { from { opacity: .25; transform: scaleY(.3); } to { opacity: .9; transform: scaleY(1); } }
+.m-pour .cfx-cup { animation: cfx-bump .45s ease-in-out .3s 4; transform-box: fill-box; transform-origin: bottom; }
+@keyframes cfx-bump { 50% { transform: scale(1.04, .97); } }
+
+/* splash */
+.cfx-splash circle { fill: var(--up); opacity: 0; }
+.m-pour .cfx-splash circle { animation: cfx-splash .6s ease-out infinite .45s; }
+.m-pour .cfx-splash circle:nth-child(1) { --dx: -22px; } .m-pour .cfx-splash circle:nth-child(2) { --dx: -9px; animation-delay: .6s; }
+.m-pour .cfx-splash circle:nth-child(3) { --dx: 10px; animation-delay: .52s; } .m-pour .cfx-splash circle:nth-child(4) { --dx: 22px; animation-delay: .68s; }
+@keyframes cfx-splash { 0% { opacity: 1; transform: translate(0, 0); } 60% { opacity: .9; transform: translate(var(--dx), -18px); } 100% { opacity: 0; transform: translate(calc(var(--dx) * 1.3), -4px); } }
+
+/* rising counter */
+.cfx-plus { position: absolute; left: 67.8%; top: 52%; transform: translateX(-50%); color: var(--up); font: 800 17px/1 ui-monospace, monospace;
+  text-shadow: 0 0 12px var(--up-tint); pointer-events: none; animation: cfx-plus 2.2s ease-out forwards; white-space: nowrap; }
+@keyframes cfx-plus { 0% { opacity: 0; transform: translate(-50%, 10px) scale(.7); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1.15); } 30% { transform: translate(-50%, -6px) scale(1); } 100% { opacity: 0; transform: translate(-50%, -48px); } }
+
+/* dry sputter */
+.cfx-dry { display: none; }
+.m-dry .cfx-dry { display: inline; }
+.m-dry .cfx-tap { animation: cfx-shake 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes cfx-shake { 0%, 70%, 100% { transform: translateX(0); } 74% { transform: translateX(-1.5px); } 78% { transform: translateX(1.5px); } 82% { transform: translateX(-1px); } 86% { transform: translateX(1px); } }
+.cfx-puff { fill: var(--mut); opacity: 0; animation: cfx-puff 2.6s ease-out infinite; }
+.cfx-puff.p1 { --dx: -10px; animation-delay: 1.9s; } .cfx-puff.p2 { --dx: 6px; animation-delay: 2s; } .cfx-puff.p3 { --dx: 0px; animation-delay: 2.15s; }
+@keyframes cfx-puff { 0% { opacity: 0; transform: translate(0, 0) scale(.6); } 10% { opacity: .8; } 30% { opacity: 0; transform: translate(var(--dx), 14px) scale(1.4); } 100% { opacity: 0; } }
+.m-dry .cfx-wave { animation-duration: 6s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cfx *, .cfx-plus, .faucet-claim-step-dot { animation: none !important; transition: none !important; }
+  .cfx-drip, .cfx-bubble, .cfx-puff, .cfx-splash circle, .cfx-coin { opacity: 0 !important; }
+  .m-pour .cfx-coin:first-child { opacity: 1 !important; transform: translateY(60px); }
+  .cfx-plus { opacity: 1; transform: translate(-50%, -10px); }
+}
+
 /* ── main grid ──────────────────────────────────────── */
 .col {
   flex: 1;

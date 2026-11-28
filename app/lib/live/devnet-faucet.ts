@@ -135,6 +135,66 @@ export function devnetFaucetInfo() {
   };
 }
 
+export interface FaucetClaimStatus {
+  totalClaims: number | null;
+  claimCap: number;
+  claimsRemaining: number | null;
+  alreadyClaimed: boolean | null;
+}
+
+/// Pure summary behind readFaucetClaimStatus: null inputs mean "unknown"
+/// (RPC unreachable or account not yet created) and stay null, except a
+/// missing stats account, which the caller passes as 0n (no claims yet).
+export function summarizeFaucetClaims(
+  totalClaims: bigint | null,
+  alreadyClaimed: boolean | null,
+): FaucetClaimStatus {
+  const cap = Number(FAUCET_CLAIM_CAP);
+  if (totalClaims === null) {
+    return { totalClaims: null, claimCap: cap, claimsRemaining: null, alreadyClaimed };
+  }
+  const total = Number(totalClaims);
+  return {
+    totalClaims: total,
+    claimCap: cap,
+    claimsRemaining: Math.max(0, cap - total),
+    alreadyClaimed,
+  };
+}
+
+/// Reads the on-chain claim state for the claim UI: the global FaucetStats
+/// counter (how many of the first 100 claims are gone) and, when a wallet
+/// is given, whether its ClaimReceipt already exists. Any read failure
+/// degrades to "unknown" (nulls) instead of failing the status request.
+export async function readFaucetClaimStatus(
+  wallet?: PublicKey,
+): Promise<FaucetClaimStatus> {
+  if (!isDevnetFaucetEnabled()) return summarizeFaucetClaims(null, null);
+  try {
+    const config = readLiveConfig();
+    const connection = new Connection(config.baseRpcEndpoint, "confirmed");
+    const statsPda = faucetStatsPda(config.programId);
+    const receiptPda = wallet ? claimReceiptPda(config.programId, wallet) : null;
+    const [statsInfo, receiptInfo] = await Promise.all([
+      connection.getAccountInfo(statsPda, "confirmed"),
+      receiptPda
+        ? connection.getAccountInfo(receiptPda, "confirmed")
+        : Promise.resolve(null),
+    ]);
+    const totalClaims = statsInfo && statsInfo.owner.equals(config.programId)
+      ? decodeFaucetTotalClaims(statsInfo.data)
+      : statsInfo
+        ? null
+        : 0n;
+    const alreadyClaimed = wallet
+      ? Boolean(receiptInfo && receiptInfo.owner.equals(config.programId))
+      : null;
+    return summarizeFaucetClaims(totalClaims, alreadyClaimed);
+  } catch {
+    return summarizeFaucetClaims(null, null);
+  }
+}
+
 function expandHome(path: string): string {
   return path.startsWith("~/") ? resolve(homedir(), path.slice(2)) : resolve(path);
 }
