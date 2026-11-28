@@ -47,6 +47,13 @@ export function claimReceiptPda(
   )[0];
 }
 
+export function faucetStatsPda(programId: PublicKey): PublicKey {
+  return PublicKey.findProgramAddressSync(
+    [Buffer.from("faucet_stats")],
+    programId,
+  )[0];
+}
+
 export function feeAuthorityPda(
   programId: PublicKey,
   market: PublicKey,

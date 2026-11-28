@@ -50,4 +50,6 @@ pub enum ErrorCode {
     InvalidSessionTokenDelegate,
     #[msg("session token allowance is smaller than the requested collateral")]
     InsufficientSessionTokenAllowance,
+    #[msg("the first-100 faucet claim cap has been reached")]
+    FaucetCapReached,
 }

@@ -22,6 +22,7 @@ import { decodeProtocolConfig } from "@/app/lib/live/decode";
 import { claimFaucetInstruction } from "@/app/lib/live/instructions";
 import {
   claimReceiptPda,
+  faucetStatsPda,
   marketPda,
   protocolConfigPda,
 } from "@/app/lib/live/pdas";
@@ -94,6 +95,28 @@ export function isTrustedDevnetRpc(endpoint: string): boolean {
 export function requiredTopUp(target: bigint, ...balances: bigint[]): bigint {
   const current = balances.reduce((sum, balance) => sum + balance, 0n);
   return current >= target ? 0n : target - current;
+}
+
+/// Global cap on devnet faucet claims, mirrored from the program's
+/// FAUCET_CLAIM_CAP: only the first 100 wallets can ever claim.
+export const FAUCET_CLAIM_CAP = 100n;
+
+/// Reads `total_claims` out of a FaucetStats account's data (8-byte Anchor
+/// discriminator, then the u64 counter little-endian). A missing or
+/// truncated account means no successful claim has been recorded yet.
+export function decodeFaucetTotalClaims(
+  data: Buffer | Uint8Array | null | undefined,
+): bigint {
+  if (!data || data.length < 16) return 0n;
+  return Buffer.from(data).readBigUInt64LE(8);
+}
+
+export function assertFaucetCapNotReached(totalClaims: bigint): void {
+  if (totalClaims >= FAUCET_CLAIM_CAP) {
+    throw new Error(
+      "The first 100 faucet claims are gone — this wallet cannot claim",
+    );
+  }
 }
 
 export function isDevnetFaucetEnabled(): boolean {
@@ -213,6 +236,15 @@ async function fundWallet(wallet: PublicKey): Promise<DevnetFaucetResult> {
       "This wallet has already claimed its test funds; the on-chain claim receipt prevents a second claim",
     );
   }
+  // Global first-100 cap, enforced on-chain by the FaucetStats counter and
+  // pre-checked here so a capped-out wallet is refused before any mint or
+  // airdrop. (Pre-upgrade the stats account never exists, reads as zero
+  // claims, and this check is inert; the program upgrade starts the count.)
+  const faucetStats = faucetStatsPda(config.programId);
+  const statsInfo = await baseConnection.getAccountInfo(faucetStats, "confirmed");
+  if (statsInfo && statsInfo.owner.equals(config.programId)) {
+    assertFaucetCapNotReached(decodeFaucetTotalClaims(statsInfo.data));
+  }
   const route = await getDelegationStatus(config.routerEndpoint, market.toBase58());
   if (!route.isDelegated || !route.fqdn) {
     throw new Error("Router did not return the active Market ER");
@@ -265,6 +297,7 @@ async function fundWallet(wallet: PublicKey): Promise<DevnetFaucetResult> {
             authority: authority.publicKey,
             wallet,
             claimReceipt,
+            faucetStats,
             protocolConfig,
             collateralMint,
           },

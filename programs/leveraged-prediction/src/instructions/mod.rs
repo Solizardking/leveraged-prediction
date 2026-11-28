@@ -16,8 +16,8 @@ use crate::math::{
     require_valid_withdrawal_remainder, shares_for_deposit,
 };
 use crate::state::{
-    ClaimReceipt, CompactPosition, Direction, Market, MarketMode, ProtocolConfig, UserLiquidity,
-    UserPositions,
+    ClaimReceipt, CompactPosition, Direction, FaucetStats, Market, MarketMode, ProtocolConfig,
+    UserLiquidity, UserPositions, FAUCET_CLAIM_CAP, FAUCET_STATS_SEED,
 };
 use crate::{
     settlement_crank_signer, settlement_task_id, FallbackPayoutClaimed, FaucetClaimed,
