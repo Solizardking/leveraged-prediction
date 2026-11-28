@@ -1,0 +1,49 @@
+# Leveraged Prediction web frontend on Fly.io.
+# This is the migration target for the Vercel deployment
+# (leveraged-prediction.vercel.app): the Next.js app in app/.
+# The Rust indexer is a separate Fly app — see services/indexer/fly.toml
+# (app "leveraged-prediction-indexer"); the frontend reaches it through
+# NEXT_PUBLIC_INDEXER_API_URL below.
+app = "leveraged-prediction"
+primary_region = "iad"
+
+[build]
+  dockerfile = "Dockerfile"
+
+  # Public, build-time-inlined config (same values the Render service
+  # srv-dc4dkie1egvs7383f8v0 carried). No secrets here — server-only
+  # values are Fly secrets.
+  [build.args]
+    NEXT_PUBLIC_SOLANA_RPC_ENDPOINT = "https://rpc.magicblock.app/devnet"
+    NEXT_PUBLIC_ROUTER_ENDPOINT = "https://devnet-router.magicblock.app/"
+    NEXT_PUBLIC_LEVERAGED_PREDICTION_PROGRAM_ID = "LnZGGLELewDTyeGU2QiyrB7sZ3VJ4P9QpMQW85NAqhz"
+    NEXT_PUBLIC_LEVERAGED_PREDICTION_MARKET_ID = "1"
+    NEXT_PUBLIC_SESSION_SETUP_LOOKUP_TABLE = "GesjB2CDFrCWzu1AiYir46ofWwjFAEsrjQiMqh8tcZWX"
+    NEXT_PUBLIC_INDEXER_API_URL = "https://leveraged-prediction-indexer.fly.dev"
+
+[env]
+  NODE_ENV = "production"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [http_service.concurrency]
+    type = "requests"
+    soft_limit = 200
+    hard_limit = 250
+
+  [[http_service.checks]]
+    grace_period = "30s"
+    interval = "30s"
+    method = "GET"
+    path = "/"
+    timeout = "5s"
+
+[[vm]]
+  cpu_kind = "shared"
+  cpus = 1
+  memory = "1gb"
