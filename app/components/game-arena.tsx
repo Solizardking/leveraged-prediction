@@ -8,6 +8,7 @@ import { PriceArena } from "@/app/components/price-arena";
 import { YourPlays } from "@/app/components/your-plays";
 import { SessionGate } from "@/app/components/session-gate";
 import { SessionIndicator } from "@/app/components/session-indicator";
+import { SiwsSignIn } from "@/app/components/siws-sign-in";
 import { RouteNav } from "@/app/components/route-nav";
 import { useGameSnapshot } from "@/app/hooks/use-game-snapshot";
 import { useGameWallet } from "@/app/hooks/use-game-wallet";
@@ -194,6 +195,7 @@ export function GameArena() {
             <span>Buying power</span>
             <strong className="num">{snapshot.walletBalanceUsd === null ? "—" : `$${snapshot.walletBalanceUsd.toFixed(2)}`}</strong>
           </div>
+          {wallet.address ? <SiwsSignIn /> : null}
           <button className="wallet" onClick={() => void wallet.connect()} disabled={wallet.connecting} type="button">
             <span className={`dot ${wallet.address ? "is-connected" : ""}`} />
             <span className="wallet-label">{walletLabel}</span>
