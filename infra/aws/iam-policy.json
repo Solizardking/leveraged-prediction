@@ -1,0 +1,33 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "LeveragedPredictionLightsailDeploy",
+      "Effect": "Allow",
+      "Action": [
+        "lightsail:GetRegions",
+        "lightsail:GetRelationalDatabases",
+        "lightsail:GetRelationalDatabase",
+        "lightsail:GetRelationalDatabaseBundles",
+        "lightsail:GetRelationalDatabaseBlueprints",
+        "lightsail:GetRelationalDatabaseMasterUserPassword",
+        "lightsail:CreateRelationalDatabase",
+        "lightsail:UpdateRelationalDatabase",
+        "lightsail:GetContainerServices",
+        "lightsail:GetContainerServicePowers",
+        "lightsail:GetContainerServiceDeployments",
+        "lightsail:GetContainerImages",
+        "lightsail:GetContainerLog",
+        "lightsail:CreateContainerService",
+        "lightsail:UpdateContainerService",
+        "lightsail:CreateContainerServiceDeployment",
+        "lightsail:CreateContainerServiceRegistryLogin",
+        "lightsail:RegisterContainerImage",
+        "lightsail:TagResource",
+        "lightsail:DeleteContainerService",
+        "lightsail:DeleteRelationalDatabase"
+      ],
+      "Resource": "*"
+    }
+  ]
+}
