@@ -86,6 +86,22 @@ automatically, and verify both payouts:
 pnpm test:e2e:local
 ```
 
+The local harness requires `anchor`, `solana`, `mb-stack`, `curl`, `node`, and
+`pnpm` on PATH, plus a built ephemeral oracle fixture from the sibling
+`leveraged-prediction-extras` repository. Override its path with
+`LOCAL_ORACLE_FIXTURE=/absolute/path/to/ephemeral_oracle.so`. With
+`DATABASE_URL` set, the optional indexer check also needs `cargo` and `psql`;
+use an isolated local test database. The harness requires a valid JSON-RPC
+`getHealth` response from both local validators before running the tests.
+The fixture and tool checks establish availability, not artifact provenance.
+
+For a dependency-light readiness regression (Bash and Node only; no wallet,
+validator, or network calls):
+
+```bash
+bash scripts/test-local-e2e-readiness.sh
+```
+
 The harness seeds liquidity above the exact protocol minimum because eSPL transfers consume a small
 amount before the pool's spendable balance reaches the ER.
 
