@@ -8,6 +8,25 @@ if [[ "$REPO_ROOT" == */.worktrees/* ]]; then
 else
   WORKSPACE_ROOT="$(cd "$REPO_ROOT/.." && pwd)"
 fi
+source "$SCRIPT_DIR/local-e2e-readiness.sh"
+LOCAL_ORACLE_FIXTURE="${LOCAL_ORACLE_FIXTURE:-$WORKSPACE_ROOT/leveraged-prediction-extras/tests/fixtures/ephemeral-oracle/target/deploy/ephemeral_oracle.so}"
+required_commands=(anchor solana mb-stack curl node pnpm)
+if [[ -n "${DATABASE_URL:-}" ]]; then
+  required_commands+=(cargo psql)
+fi
+for command in "${required_commands[@]}"; do
+  if ! command -v "$command" >/dev/null 2>&1; then
+    printf 'Missing local E2E dependency: %s\n' "$command" >&2
+    exit 1
+  fi
+done
+if [[ ! -f "$LOCAL_ORACLE_FIXTURE" || ! -s "$LOCAL_ORACLE_FIXTURE" || ! -r "$LOCAL_ORACLE_FIXTURE" ]]; then
+  printf 'Missing or unreadable local oracle fixture: %s\nSet LOCAL_ORACLE_FIXTURE to a built fixture ELF.\n' "$LOCAL_ORACLE_FIXTURE" >&2
+  exit 1
+fi
+# Resolve a relative override before the runner changes its working directory.
+LOCAL_ORACLE_FIXTURE="$(cd "$(dirname "$LOCAL_ORACLE_FIXTURE")" && pwd)/$(basename "$LOCAL_ORACLE_FIXTURE")"
+
 RUN_DIR="$(mktemp -d "${TMPDIR:-/tmp}/leveraged-prediction-e2e.XXXXXX")"
 STACK_LOG="$RUN_DIR/mb-stack.log"
 STACK_PID=""
@@ -27,7 +46,9 @@ cleanup() {
     rm -r -- "$RUN_DIR"
   fi
 }
-trap cleanup EXIT INT TERM
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 cd "$REPO_ROOT"
 NO_DNA=1 anchor build --ignore-keys
@@ -42,7 +63,7 @@ solana program dump -u devnet \
     "$REPO_ROOT/target/deploy/leveraged_prediction.so" \
     653bMLonrEbTNbSM9g1vH8PJATH1uh6wYNr9SYEJSzsY \
     --bpf-program PriCems5tHihc6UDXDjzjeawomAwBduWMGAi8ZUjppd \
-    "$WORKSPACE_ROOT/leveraged-prediction-extras/tests/fixtures/ephemeral-oracle/target/deploy/ephemeral_oracle.so" \
+    "$LOCAL_ORACLE_FIXTURE" \
     --bpf-program KeyspM2ssCJbqUhQ4k7sveSiY4WjnYsrXkC8oDbwde5 \
     "$RUN_DIR/session_keys.so"
 ) >"$STACK_LOG" 2>&1 &
@@ -51,37 +72,8 @@ if [[ -n "$LOCAL_STACK_PID_FILE" ]]; then
   printf '%s\n' "$STACK_PID" >"$LOCAL_STACK_PID_FILE"
 fi
 
-for _ in {1..60}; do
-  if curl -fs -X POST http://127.0.0.1:8899 \
-    -H 'content-type: application/json' \
-    -d '{"jsonrpc":"2.0","id":1,"method":"getHealth"}' >/dev/null; then
-    break
-  fi
-  if ! kill -0 "$STACK_PID" 2>/dev/null; then
-    cat "$STACK_LOG"
-    exit 1
-  fi
-  sleep 0.5
-done
-
-ER_READY=0
-for _ in {1..60}; do
-  if curl -fs -X POST http://127.0.0.1:7799 \
-    -H 'content-type: application/json' \
-    -d '{"jsonrpc":"2.0","id":1,"method":"getHealth"}' >/dev/null; then
-    ER_READY=1
-    break
-  fi
-  if ! kill -0 "$STACK_PID" 2>/dev/null; then
-    break
-  fi
-  sleep 0.5
-done
-
-if [[ "$ER_READY" -ne 1 ]]; then
-  cat "$STACK_LOG"
-  exit 1
-fi
+wait_for_local_rpc http://127.0.0.1:8899 base "$STACK_PID" "$STACK_LOG"
+wait_for_local_rpc http://127.0.0.1:7799 ER "$STACK_PID" "$STACK_LOG"
 
 LOCAL_E2E=1 \
 KEEP_LOCAL_SERVICES="$KEEP_LOCAL_SERVICES" \
