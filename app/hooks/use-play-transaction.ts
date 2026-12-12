@@ -78,13 +78,26 @@ export function usePlayTransaction(
 
   useEffect(() => {
     if (!wallet.publicKey || snapshot?.mode !== "live") return;
-    const walletAddress = wallet.publicKey.toBase58();
+    const user = wallet.publicKey;
+    let active = true;
     const timeout = window.setTimeout(() => {
       const config = readClientLiveConfig();
-      const stored = loadOpenIntent(walletAddress, config.marketId);
-      if (stored && requiresIntentRecovery(stored)) setIntent(stored);
+      const stored = loadOpenIntent(user.toBase58(), config.marketId);
+      if (!stored || !requiresIntentRecovery(stored)) return;
+      setIntent(stored);
+      // A play left over from an earlier visit is usually already final; resolve it up front so
+      // it does not block Up/Down until the user presses Check status.
+      if (stored.status === "confirming") return;
+      void recoverOpenPositionIntent(user, stored)
+        .then((result) => {
+          if (active) setIntent(result.intent);
+        })
+        .catch((cause) => console.warn("[play:recover] stored intent check failed", cause));
     }, 0);
-    return () => window.clearTimeout(timeout);
+    return () => {
+      active = false;
+      window.clearTimeout(timeout);
+    };
   }, [snapshot?.mode, wallet.publicKey]);
 
   useEffect(() => {

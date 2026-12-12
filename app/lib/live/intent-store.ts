@@ -19,6 +19,7 @@ export interface OpenPositionIntent {
   collateralMinor: string;
   taskSaltHex: string;
   nonce?: number;
+  lastValidBlockHeight?: number;
   erEndpoint?: string;
   baseSignatures: string[];
   erSignature?: string;
