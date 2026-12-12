@@ -10,7 +10,13 @@ else
 fi
 source "$SCRIPT_DIR/local-e2e-readiness.sh"
 LOCAL_ORACLE_FIXTURE="${LOCAL_ORACLE_FIXTURE:-$WORKSPACE_ROOT/leveraged-prediction-extras/tests/fixtures/ephemeral-oracle/target/deploy/ephemeral_oracle.so}"
-required_commands=(anchor solana mb-stack curl node pnpm)
+LOCAL_SESSION_KEYS_FIXTURE="${LOCAL_SESSION_KEYS_FIXTURE:-}"
+LOCAL_ORACLE_SHA256="${LOCAL_ORACLE_SHA256:-}"
+LOCAL_SESSION_KEYS_SHA256="${LOCAL_SESSION_KEYS_SHA256:-}"
+required_commands=(anchor mb-stack curl node pnpm sha256sum)
+if [[ -z "$LOCAL_SESSION_KEYS_FIXTURE" ]]; then
+  required_commands+=(solana)
+fi
 if [[ -n "${DATABASE_URL:-}" ]]; then
   required_commands+=(cargo psql)
 fi
@@ -26,6 +32,24 @@ if [[ ! -f "$LOCAL_ORACLE_FIXTURE" || ! -s "$LOCAL_ORACLE_FIXTURE" || ! -r "$LOC
 fi
 # Resolve a relative override before the runner changes its working directory.
 LOCAL_ORACLE_FIXTURE="$(cd "$(dirname "$LOCAL_ORACLE_FIXTURE")" && pwd)/$(basename "$LOCAL_ORACLE_FIXTURE")"
+
+# Pinned mode is explicit: both fixture digests and a local session-keys ELF
+# are required. Never fall back to a network dump in this mode.
+if [[ "${LOCAL_E2E_PINNED:-0}" == "1" ]]; then
+  if [[ ! -f "$LOCAL_SESSION_KEYS_FIXTURE" || ! -r "$LOCAL_SESSION_KEYS_FIXTURE" || ! -s "$LOCAL_SESSION_KEYS_FIXTURE" ]]; then
+    echo "Pinned mode requires LOCAL_SESSION_KEYS_FIXTURE" >&2
+    exit 1
+  fi
+  for digest in "$LOCAL_ORACLE_SHA256" "$LOCAL_SESSION_KEYS_SHA256"; do
+    [[ "$digest" =~ ^[0-9a-f]{64}$ ]] || { echo "Pinned mode requires both lowercase SHA-256 digests" >&2; exit 1; }
+  done
+  LOCAL_SESSION_KEYS_FIXTURE="$(cd "$(dirname "$LOCAL_SESSION_KEYS_FIXTURE")" && pwd)/$(basename "$LOCAL_SESSION_KEYS_FIXTURE")"
+  [[ "$(sha256sum "$LOCAL_ORACLE_FIXTURE" | cut -d ' ' -f 1)" == "$LOCAL_ORACLE_SHA256" ]] || { echo "Oracle fixture digest mismatch" >&2; exit 1; }
+  [[ "$(sha256sum "$LOCAL_SESSION_KEYS_FIXTURE" | cut -d ' ' -f 1)" == "$LOCAL_SESSION_KEYS_SHA256" ]] || { echo "Session keys fixture digest mismatch" >&2; exit 1; }
+elif [[ -n "$LOCAL_SESSION_KEYS_FIXTURE" || -n "$LOCAL_ORACLE_SHA256" || -n "$LOCAL_SESSION_KEYS_SHA256" ]]; then
+  echo "Set LOCAL_E2E_PINNED=1 when supplying fixture pins" >&2
+  exit 1
+fi
 
 RUN_DIR="$(mktemp -d "${TMPDIR:-/tmp}/leveraged-prediction-e2e.XXXXXX")"
 STACK_LOG="$RUN_DIR/mb-stack.log"
@@ -52,9 +76,19 @@ trap 'exit 143' TERM
 
 cd "$REPO_ROOT"
 NO_DNA=1 anchor build --ignore-keys
-solana program dump -u devnet \
-  KeyspM2ssCJbqUhQ4k7sveSiY4WjnYsrXkC8oDbwde5 \
-  "$RUN_DIR/session_keys.so"
+if [[ "${LOCAL_E2E_PINNED:-0}" == "1" ]]; then
+  cp -- "$LOCAL_ORACLE_FIXTURE" "$RUN_DIR/ephemeral_oracle.so"
+  cp -- "$LOCAL_SESSION_KEYS_FIXTURE" "$RUN_DIR/session_keys.so"
+  [[ "$(sha256sum "$RUN_DIR/ephemeral_oracle.so" | cut -d ' ' -f 1)" == "$LOCAL_ORACLE_SHA256" ]]
+  [[ "$(sha256sum "$RUN_DIR/session_keys.so" | cut -d ' ' -f 1)" == "$LOCAL_SESSION_KEYS_SHA256" ]]
+  LOCAL_ORACLE_FIXTURE="$RUN_DIR/ephemeral_oracle.so"
+else
+  solana program dump -u devnet \
+    KeyspM2ssCJbqUhQ4k7sveSiY4WjnYsrXkC8oDbwde5 \
+    "$RUN_DIR/session_keys.so"
+fi
+printf 'Local fixture and program SHA-256:\n'
+sha256sum "$LOCAL_ORACLE_FIXTURE" "$RUN_DIR/session_keys.so" "$REPO_ROOT/target/deploy/leveraged_prediction.so"
 
 (
   cd "$RUN_DIR"
