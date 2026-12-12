@@ -58,9 +58,26 @@ The Settlement verification workflow runs three separate jobs: the Python
 model, the pinned Lean 4.19.0 kernel check, and locked Cargo unit and integration
 tests. The Rust toolchain is supplied by the Ubuntu runner and its version is
 recorded; a fully pinned Rust environment remains future work. Lean warnings
-are errors, and all eleven expected theorem axiom reports must be present and
+are errors, and all seventeen expected theorem axiom reports must be present and
 contain only the standard Lean axioms (propext, Quot.sound, Classical.choice).
 This is an arithmetic-model gate, not an executable or deployment certificate.
 
 Review the workflow result for the exact PR head before merging. A missing,
 queued, skipped, or failed check is not a successful verification.
+
+## Abstract LP reserve model
+
+Let A be pool assets including locked collateral, O aggregate open collateral,
+and S a fixed safety reserve. The abstract backing predicate is A >= 6*O + S.
+The six new theorem candidates establish preservation under an admitted open,
+a bounded settlement, a refund, a deposit and a reserve-constrained withdrawal,
+plus the settlement outflow bound. LP fees are retained in the pool; the user
+payout and protocol fee are modeled as outflows. The opening assumption mirrors
+the arithmetic condition in require_post_open_solvency, provided the supplied
+balance represents A and the subsequent collateral credit is exact.
+
+These are conditional mathematical statements, not claims about the deployed
+state machine. Connecting them to the implementation requires independent
+validation of actual token movements, aggregate collateral bookkeeping,
+atomicity, withdrawal admission and safety-reserve recomputation. No on-chain
+solvency guarantee is asserted. Kernel and axiom checks remain mandatory.
