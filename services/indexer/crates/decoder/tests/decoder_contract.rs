@@ -61,9 +61,10 @@ fn fixture_matches_the_checked_idl_surface() {
     let idl: serde_json::Value = serde_json::from_str(IDL).unwrap();
 
     assert_eq!(fixture.program_id, PROGRAM_ID.to_string());
-    assert_eq!(fixture.accounts.len(), 4);
-    assert_eq!(fixture.instructions.len(), 18);
-    assert_eq!(fixture.events.len(), 9);
+    // Full IDL inventory; decoder execution coverage is tracked separately.
+    assert_eq!(fixture.accounts.len(), 6);
+    assert_eq!(fixture.instructions.len(), 19);
+    assert_eq!(fixture.events.len(), 10);
 
     for (section, expected) in [
         ("accounts", &fixture.accounts),
@@ -260,7 +261,7 @@ fn decodes_position_and_liquidity_instructions() {
 }
 
 #[test]
-fn decodes_every_current_event() {
+fn decodes_indexed_market_events() {
     let fixture: DecoderContract = serde_json::from_str(CONTRACT).unwrap();
     let key = Pubkey::new_from_array([5; 32]);
 
