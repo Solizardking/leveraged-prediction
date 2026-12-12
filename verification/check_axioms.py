@@ -14,7 +14,13 @@ EXPECTED = {
     "payout_bound",
     "profit_fee_floor",
     "protocol_fee_floor",
-    "break_even"
+    "break_even",
+    "opening_preserves_backing",
+    "settlement_outflow_bound",
+    "settlement_preserves_backing",
+    "refund_preserves_backing",
+    "deposit_preserves_backing",
+    "withdrawal_preserves_backing"
 }
 # Lean's standard foundational axioms; no custom or admitted axioms.
 ALLOWED = {"propext", "Quot.sound", "Classical.choice"}
