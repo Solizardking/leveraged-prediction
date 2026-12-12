@@ -471,7 +471,13 @@ suite("local wallet-to-settlement flow", () => {
       signatures.er.push(await sendTransaction(erConnection, new Transaction().add(
         updatePriceFeedIx(admin.publicKey, entryPrice),
       ), admin));
-      const beforeBalance = (await getAccount(erConnection, userTokenAccount, "confirmed")).amount;
+      // Independent base-unit accounting across the three local custody accounts.
+      const readBalances = async () => Promise.all(
+        [userTokenAccount, poolTokenAccount, feeTokenAccount].map(
+          async (address) => (await getAccount(erConnection, address, "confirmed")).amount,
+        ),
+      );
+      const [beforeBalance, beforePool, beforeFee] = await readBalances();
       let keepOracleFresh = true;
       let oracleRefreshError: unknown;
       const refreshOracle = (async () => {
@@ -533,6 +539,13 @@ suite("local wallet-to-settlement flow", () => {
       const opened = await positions(erConnection, userPositions);
       expect(opened).toHaveLength(1);
       expect(opened[0].direction).toBe(direction);
+      const collateral = BigInt(opened[0].collateral);
+      expect(collateral).toBe(1_000_000n);
+      expect(opened[0].entryPrice).toBe(BigInt(entryPrice));
+      const [openBalance, openPool, openFee] = await readBalances();
+      expect(openBalance).toBe(beforeBalance - collateral);
+      expect(openPool).toBe(beforePool + collateral);
+      expect(openFee).toBe(beforeFee);
       const activeSnapshot = await readLiveSnapshot(admin.publicKey.toBase58());
       expect(activeSnapshot.plays).toHaveLength(1);
       expect(activeSnapshot.walletAddress).toBe(admin.publicKey.toBase58());
@@ -591,7 +604,20 @@ suite("local wallet-to-settlement flow", () => {
         async () => (await positions(erConnection, userPositions)).length === 0,
         160,
       );
-      const afterBalance = (await getAccount(erConnection, userTokenAccount, "confirmed")).amount;
+      const entry = BigInt(entryPrice);
+      const exit = BigInt(settlementPrice);
+      const favorableMove = direction === "up" ? exit - entry : entry - exit;
+      expect(favorableMove).toBeGreaterThan(0n);
+      const rawProfit = collateral * 1000n * favorableMove / entry;
+      const grossProfit = rawProfit < 5n * collateral ? rawProfit : 5n * collateral;
+      const profitFee = grossProfit / 10n;
+      const protocolFee = profitFee / 5n;
+      const payout = collateral + grossProfit - profitFee;
+      const [afterBalance, afterPool, afterFee] = await readBalances();
+      expect(afterBalance).toBe(openBalance + payout);
+      expect(afterPool).toBe(openPool - payout - protocolFee);
+      expect(afterFee).toBe(openFee + protocolFee);
+      expect(afterBalance + afterPool + afterFee).toBe(beforeBalance + beforePool + beforeFee);
       expect(afterBalance).toBeGreaterThan(beforeBalance);
       clearOpenIntent(admin.publicKey.toBase58(), MARKET_ID);
     };
