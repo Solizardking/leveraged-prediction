@@ -25,6 +25,13 @@ jobs:
         env:
           EVIDENCE_DIR: ${{ runner.temp }}/sbf-evidence
         run: bash verification/run-sbf-evidence.sh
+      - name: Prepare untrusted AXIOM candidate
+        env:
+          EVIDENCE_DIR: ${{ runner.temp }}/sbf-evidence
+        run: |
+          set -euo pipefail
+          python3 verification/axiom_candidate.py "$EVIDENCE_DIR" > "$EVIDENCE_DIR/axiom-candidate.json"
+          (cd "$EVIDENCE_DIR" && sha256sum axiom-candidate.json > axiom-candidate.sha256)
       - name: Upload scoped evidence
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
