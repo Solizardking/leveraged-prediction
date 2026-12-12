@@ -119,6 +119,56 @@ export function assertFaucetCapNotReached(totalClaims: bigint): void {
   }
 }
 
+/// True when log lines show Anchor error 101, InstructionFallbackNotFound:
+/// the deployed program binary does not contain the instruction the client
+/// tried to call (its discriminator matched no instruction and the program
+/// has no fallback handler). This is the signature of a program that predates
+/// `claim_faucet`, not of a claim the program evaluated and refused — cap and
+/// already-claimed failures surface as their own named Anchor errors.
+export function logsShowInstructionFallback(
+  logs: readonly string[] | null | undefined,
+): boolean {
+  if (!logs) return false;
+  return logs.some(
+    (line) =>
+      line.includes("InstructionFallbackNotFound") ||
+      line.includes("Fallback functions are not supported"),
+  );
+}
+
+/// Extracts that verdict from a failed send/simulate: SendTransactionError
+/// carries the simulation logs, and other error shapes may embed them in the
+/// message. Only the fallback verdict qualifies — every other failure keeps
+/// its original error.
+export function isInstructionFallbackError(cause: unknown): boolean {
+  if (!cause || typeof cause !== "object") return false;
+  const candidate = cause as {
+    logs?: readonly string[];
+    message?: string;
+    transactionError?: { logs?: readonly string[]; message?: string };
+  };
+  if (logsShowInstructionFallback(candidate.logs)) return true;
+  if (logsShowInstructionFallback(candidate.transactionError?.logs)) return true;
+  const texts = [candidate.message, candidate.transactionError?.message];
+  return texts.some(
+    (text) =>
+      typeof text === "string" &&
+      (text.includes("InstructionFallbackNotFound") ||
+        text.includes("Fallback functions are not supported")),
+  );
+}
+
+/// Whether the deployed program has answered a `claim_faucet` call yet in
+/// this process. null = not probed; the first fallback failure flips it to
+/// false so later claims skip the doomed instruction without re-probing,
+/// and the first success flips it to true. A process restart re-probes, so
+/// a later program upgrade turns claim recording back on by itself.
+let claimFaucetSupported: boolean | null = null;
+
+export function resetClaimFaucetSupportForTests(): void {
+  claimFaucetSupported = null;
+}
+
 export function isDevnetFaucetEnabled(): boolean {
   const config = readLiveConfig();
   if (!isTrustedDevnetRpc(config.baseRpcEndpoint)) return false;
@@ -339,43 +389,77 @@ async function fundWallet(wallet: PublicKey): Promise<DevnetFaucetResult> {
       // the claim_faucet instruction creates the wallet's ClaimReceipt PDA
       // (init — a second claim fails on-chain), and the mint follows in the
       // same transaction, so funds can never arrive without the receipt.
-      const transaction = new Transaction();
-      if (baseUsdcAccount === null) {
+      const buildTransaction = (includeClaim: boolean): Transaction => {
+        const transaction = new Transaction();
+        if (baseUsdcAccount === null) {
+          transaction.add(
+            createAssociatedTokenAccountInstruction(
+              authority.publicKey,
+              walletTokenAccount,
+              wallet,
+              collateralMint,
+            ),
+          );
+        }
+        if (includeClaim) {
+          transaction.add(
+            claimFaucetInstruction(
+              config.programId,
+              {
+                authority: authority.publicKey,
+                wallet,
+                claimReceipt,
+                faucetStats,
+                protocolConfig,
+                collateralMint,
+              },
+              usdcShortfall,
+            ),
+          );
+        }
         transaction.add(
-          createAssociatedTokenAccountInstruction(
-            authority.publicKey,
-            walletTokenAccount,
-            wallet,
+          createMintToInstruction(
             collateralMint,
+            walletTokenAccount,
+            authority.publicKey,
+            usdcShortfall,
           ),
         );
+        return transaction;
+      };
+      try {
+        usdcSignature = await sendAndConfirmTransaction(
+          baseConnection,
+          buildTransaction(claimFaucetSupported !== false),
+          [authority],
+          { commitment: "confirmed" },
+        );
+        if (claimFaucetSupported === null) claimFaucetSupported = true;
+      } catch (cause) {
+        // The deployed program predates claim_faucet (Anchor error 101,
+        // InstructionFallbackNotFound): the claim instruction can never
+        // land until the program is upgraded, so fall back to the
+        // pre-claim mint-only transaction instead of failing the faucet.
+        // The receipt/cap pre-checks above stay inert pre-upgrade, exactly
+        // as they did before the claim instruction existed, and claim
+        // recording resumes on its own once an upgraded program answers.
+        // Any other error (cap reached, receipt exists, RPC failure) is
+        // rethrown untouched — the fallback must never mint past a refusal
+        // the program actually made.
+        if (
+          claimFaucetSupported === false ||
+          !isInstructionFallbackError(cause)
+        ) {
+          throw cause;
+        }
+        claimFaucetSupported = false;
+        usdcSignature = await sendAndConfirmTransaction(
+          baseConnection,
+          buildTransaction(false),
+          [authority],
+          { commitment: "confirmed" },
+        );
       }
-      transaction.add(
-        claimFaucetInstruction(
-          config.programId,
-          {
-            authority: authority.publicKey,
-            wallet,
-            claimReceipt,
-            faucetStats,
-            protocolConfig,
-            collateralMint,
-          },
-          usdcShortfall,
-        ),
-        createMintToInstruction(
-          collateralMint,
-          walletTokenAccount,
-          authority.publicKey,
-          usdcShortfall,
-        ),
-      );
-      usdcSignature = await sendAndConfirmTransaction(
-        baseConnection,
-        transaction,
-        [authority],
-        { commitment: "confirmed" },
-      );
       [baseUsdcAccount, erUsdcAccount] = await Promise.all([
         readTokenAmount(baseConnection, walletTokenAccount),
         readTokenAmount(erConnection, walletTokenAccount),

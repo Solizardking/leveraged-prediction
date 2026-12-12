@@ -142,3 +142,39 @@ describe("first-100 faucet cap", () => {
       .not.toThrow();
   });
 });
+
+import {
+  isInstructionFallbackError,
+  logsShowInstructionFallback,
+} from "@/app/lib/live/devnet-faucet";
+
+describe("claim_faucet fallback detection", () => {
+  const fallbackLogs = [
+    "Program LnZGGLELewDTyeGU2QiyrB7sZ3VJ4P9QpMQW85NAqhz invoke [1]",
+    "Program log: AnchorError occurred. Error Code: InstructionFallbackNotFound. Error Number: 101. Error Message: Fallback functions are not supported.",
+    "Program LnZGGLELewDTyeGU2QiyrB7sZ3VJ4P9QpMQW85NAqhz failed: custom program error: 0x65",
+  ];
+
+  it("recognizes Anchor 101 fallback logs from a pre-claim_faucet program", () => {
+    expect(logsShowInstructionFallback(fallbackLogs)).toBe(true);
+    expect(isInstructionFallbackError({ logs: fallbackLogs })).toBe(true);
+    expect(
+      isInstructionFallbackError({
+        transactionError: { logs: fallbackLogs, message: "Simulation failed" },
+      }),
+    ).toBe(true);
+  });
+
+  it("does not treat a program refusal or an unrelated failure as a fallback", () => {
+    const capLogs = [
+      "Program log: AnchorError occurred. Error Code: FaucetCapReached. Error Number: 6011. Error Message: the first-100 faucet claim cap has been reached.",
+    ];
+    expect(logsShowInstructionFallback(capLogs)).toBe(false);
+    expect(isInstructionFallbackError({ logs: capLogs })).toBe(false);
+    expect(isInstructionFallbackError(new Error("blockhash not found"))).toBe(false);
+    expect(isInstructionFallbackError(null)).toBe(false);
+    expect(isInstructionFallbackError("InstructionFallbackNotFound")).toBe(false);
+    expect(logsShowInstructionFallback(null)).toBe(false);
+    expect(logsShowInstructionFallback([])).toBe(false);
+  });
+});
