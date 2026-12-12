@@ -1,0 +1,53 @@
+# Settlement mathematics — verification candidate
+
+Status: independent integer model tested; native Rust parity and Lean kernel
+checking pending. This is not a certificate for the deployed program.
+
+## Domain and equations
+
+Use integer collateral base units, positive signed-64-bit prices, and a
+collateral range of 1,000,000 through 1,000,000,000 inclusive. Fixed rates are
+1,000x leverage, 5x gross-profit cap, 10% profit fee, and 20% protocol share
+of that fee. Let favorable mean exit >= entry for Up and exit <= entry for Down.
+
+- M = floor(C * 1000 * abs(exit - entry) / entry)
+- G = min(M, 5*C) when favorable, else zero.
+- L = min(M, C) when unfavorable, else zero.
+- F = floor(G / 10); Q = floor(F / 5); LP = F - Q.
+- P = C - L + G - F.
+
+The sign-magnitude formulation matches truncation toward zero, including
+negative nonintegral results and zero-magnitude moves. Fees round down at
+each stage. The unsigned magnitude is computed before applying the cap.
+For valid inputs, the numerator is below 10^12 * 2^63 < 2^103, so it fits
+the production i128 arithmetic. The payout is bounded by 6*C and all
+returned fields fit u64 in this domain.
+
+The target accounting identity is P + Q + LP + L = C + G. LP fees and losses
+are accounting components; the identity alone does not establish physical
+vault balances or successful token transfers.
+
+## Reproduce
+
+From the repository root:
+
+```sh
+python3 verification/check_model.py
+cargo test -p leveraged-prediction --test settlement_spec --locked
+(cd verification && lean Settlement.lean)
+```
+
+The Python suite passed 3 tests and 56,832 deterministic comparisons against
+a separately written Python transcription of the Rust algorithm. It does not
+execute the Rust program. The integration test invokes the production Rust
+function across the same grid. The Lean candidate proves bounds and accounting
+over arbitrary natural-number magnitude at fixed fees; proof acceptance must
+be established using the pinned toolchain, not inferred from source inspection.
+
+## Scope limits
+
+- No formal correspondence between Rust signed division and the Lean model.
+- No formal fixed-width overflow proof, LP solvency, oracle correctness,
+  settlement lifecycle, or token transfer/ER execution refinement.
+- No claim of an independently reviewed or deployed certified program.
+- Treat proof errors or unauthorized axioms as verification failures.
