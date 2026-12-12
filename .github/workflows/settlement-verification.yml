@@ -1,0 +1,53 @@
+name: Settlement verification
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - clawd/certified-settlement-math
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: python3 verification/check_model.py
+  lean:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Install pinned Lean release
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's|^leanprover/lean4:v||p' verification/lean-toolchain)"
+          test "$version" = 4.19.0
+          curl --fail --location --retry 3 --max-time 300 \
+            "https://github.com/leanprover/lean4/releases/download/v${version}/lean-${version}-linux.tar.zst" \
+            -o "$RUNNER_TEMP/lean.tar.zst"
+          tar --zstd -xf "$RUNNER_TEMP/lean.tar.zst" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/lean-${version}-linux/bin" >> "$GITHUB_PATH"
+      - name: Check theorem library
+        working-directory: verification
+        shell: bash
+        run: |
+          set -euo pipefail
+          lean --version
+          lean -DwarningAsError=true Settlement.lean | tee "$RUNNER_TEMP/lean-axioms.log"
+          python3 check_axioms.py "$RUNNER_TEMP/lean-axioms.log"
+  rust:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CARGO_TERM_COLOR: always
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Report Rust toolchain
+        run: |
+          rustc --version
+          cargo --version
+      - run: cargo test -p leveraged-prediction --lib --locked
+      - run: cargo test -p leveraged-prediction --test settlement_spec --locked
