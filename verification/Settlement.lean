@@ -98,4 +98,59 @@ theorem break_even (c : Nat) (f : Bool) : payout c 0 f = c := by
 #print axioms protocol_fee_floor
 #print axioms break_even
 
+/- Abstract reserve accounting. Assets are pool balances including locked
+   collateral; obligations cover principal and the maximum gross profit.
+   The safety reserve is fixed across each modeled transition. -/
+def reserve (openCollateral : Nat) : Nat := 6 * openCollateral
+
+def backed (assets openCollateral safety : Nat) : Prop :=
+  reserve openCollateral + safety ≤ assets
+
+theorem opening_preserves_backing (assets outstanding c safety : Nat)
+    (h : outstanding + 5 * (outstanding + c) + safety ≤ assets) :
+    backed (assets + c) (outstanding + c) safety := by
+  unfold backed reserve
+  omega
+
+theorem settlement_outflow_bound (c m : Nat) (f : Bool) :
+    payout c m f + protocolFee c m f ≤ reserve c := by
+  have ha := accounting c m f
+  have hg := gross_bound c m f
+  unfold reserve
+  omega
+
+theorem settlement_preserves_backing (assets outstanding c m safety : Nat)
+    (f : Bool) (hc : c ≤ outstanding)
+    (h : backed assets outstanding safety) :
+    backed (assets - (payout c m f + protocolFee c m f))
+      (outstanding - c) safety := by
+  have hb := settlement_outflow_bound c m f
+  unfold backed reserve at *
+  omega
+
+theorem refund_preserves_backing (assets outstanding c safety : Nat)
+    (hc : c ≤ outstanding) (h : backed assets outstanding safety) :
+    backed (assets - c) (outstanding - c) safety := by
+  unfold backed reserve at *
+  omega
+
+theorem deposit_preserves_backing (assets outstanding safety amount : Nat)
+    (h : backed assets outstanding safety) :
+    backed (assets + amount) outstanding safety := by
+  unfold backed at *
+  omega
+
+theorem withdrawal_preserves_backing (assets outstanding safety amount : Nat)
+    (h : reserve outstanding + safety + amount ≤ assets) :
+    backed (assets - amount) outstanding safety := by
+  unfold backed
+  omega
+
+#print axioms opening_preserves_backing
+#print axioms settlement_outflow_bound
+#print axioms settlement_preserves_backing
+#print axioms refund_preserves_backing
+#print axioms deposit_preserves_backing
+#print axioms withdrawal_preserves_backing
+
 end LeveragedPrediction
