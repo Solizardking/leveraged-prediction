@@ -51,3 +51,16 @@ be established using the pinned toolchain, not inferred from source inspection.
   settlement lifecycle, or token transfer/ER execution refinement.
 - No claim of an independently reviewed or deployed certified program.
 - Treat proof errors or unauthorized axioms as verification failures.
+
+## CI verification gate
+
+The Settlement verification workflow runs three separate jobs: the Python
+model, the pinned Lean 4.19.0 kernel check, and locked Cargo unit and integration
+tests. The Rust toolchain is supplied by the Ubuntu runner and its version is
+recorded; a fully pinned Rust environment remains future work. Lean warnings
+are errors, and all eleven expected theorem axiom reports must be present and
+contain only the standard Lean axioms (propext, Quot.sound, Classical.choice).
+This is an arithmetic-model gate, not an executable or deployment certificate.
+
+Review the workflow result for the exact PR head before merging. A missing,
+queued, skipped, or failed check is not a successful verification.

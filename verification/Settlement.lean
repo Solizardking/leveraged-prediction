@@ -86,9 +86,16 @@ theorem protocol_fee_floor (c m : Nat) (f : Bool) :
 theorem break_even (c : Nat) (f : Bool) : payout c 0 f = c := by
   cases f <;> simp [payout, gross, loss, fee]
 
+#print axioms gross_bound
+#print axioms loss_bound
+#print axioms exclusive_profit_loss
+#print axioms fee_bound
+#print axioms protocol_fee_bound
+#print axioms fee_partition
 #print axioms accounting
 #print axioms payout_bound
 #print axioms profit_fee_floor
 #print axioms protocol_fee_floor
+#print axioms break_even
 
 end LeveragedPrediction
