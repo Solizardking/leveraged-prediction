@@ -1,18 +1,25 @@
 use leveraged_prediction::{
     math::{calculate_settlement, SettlementAmounts},
     state::Direction,
-    LEVERAGE, MAX_GROSS_PROFIT_MULTIPLIER, MAX_POSITION_COLLATERAL,
-    MIN_POSITION_COLLATERAL, PROFIT_FEE_BPS, PROTOCOL_FEE_SHARE_BPS,
+    LEVERAGE, MAX_GROSS_PROFIT_MULTIPLIER, MAX_POSITION_COLLATERAL, MIN_POSITION_COLLATERAL,
+    PROFIT_FEE_BPS, PROTOCOL_FEE_SHARE_BPS,
 };
 
 // Independent fixed-rate specification: unsigned magnitude plus direction,
 // with widened arithmetic and literal protocol fee denominators.
 fn model(c: u64, entry: i64, exit: i64, up: bool) -> SettlementAmounts {
     let favorable = if up { exit >= entry } else { exit <= entry };
-    let magnitude =
-        u128::from(c) * 1000 * u128::from(entry.abs_diff(exit)) / (entry as u128);
-    let gross = if favorable { magnitude.min(5 * u128::from(c)) as u64 } else { 0 };
-    let loss = if favorable { 0 } else { magnitude.min(u128::from(c)) as u64 };
+    let magnitude = u128::from(c) * 1000 * u128::from(entry.abs_diff(exit)) / (entry as u128);
+    let gross = if favorable {
+        magnitude.min(5 * u128::from(c)) as u64
+    } else {
+        0
+    };
+    let loss = if favorable {
+        0
+    } else {
+        magnitude.min(u128::from(c)) as u64
+    };
     let fee = gross / 10;
     let protocol = fee / 5;
     SettlementAmounts {
@@ -46,18 +53,32 @@ fn production_settlement_matches_independent_model() {
                 for up in [false, true] {
                     let direction = if up { Direction::Up } else { Direction::Down };
                     let actual = calculate_settlement(
-                        c, entry, exit, direction, LEVERAGE, PROFIT_FEE_BPS,
+                        c,
+                        entry,
+                        exit,
+                        direction,
+                        LEVERAGE,
+                        PROFIT_FEE_BPS,
                         PROTOCOL_FEE_SHARE_BPS,
-                    ).expect("valid protocol-domain settlement");
-                    assert_eq!(actual, model(c, entry, exit, up),
-                        "c={c}, entry={entry}, exit={exit}, up={up}");
+                    )
+                    .expect("valid protocol-domain settlement");
+                    assert_eq!(
+                        actual,
+                        model(c, entry, exit, up),
+                        "c={c}, entry={entry}, exit={exit}, up={up}"
+                    );
                     assert!(actual.user_payout <= 6 * c);
                     assert!(actual.gross_profit <= 5 * c);
                     assert!(actual.loss <= c);
                     assert!(actual.loss == 0 || actual.gross_profit == 0);
-                    assert_eq!(actual.protocol_fee + actual.lp_fee, actual.gross_profit / 10);
-                    assert_eq!(actual.user_payout + actual.protocol_fee + actual.lp_fee
-                        + actual.loss, c + actual.gross_profit);
+                    assert_eq!(
+                        actual.protocol_fee + actual.lp_fee,
+                        actual.gross_profit / 10
+                    );
+                    assert_eq!(
+                        actual.user_payout + actual.protocol_fee + actual.lp_fee + actual.loss,
+                        c + actual.gross_profit
+                    );
                     count += 1;
                 }
             }

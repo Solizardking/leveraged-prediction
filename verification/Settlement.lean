@@ -153,4 +153,53 @@ theorem withdrawal_preserves_backing (assets outstanding safety amount : Nat)
 #print axioms deposit_preserves_backing
 #print axioms withdrawal_preserves_backing
 
+/- Abstract oracle and lifecycle predicates. Identity and verification flags
+   represent trusted validation results, not verified cryptography. -/
+def oracleReady (identity full posted : Bool) (now published price conf : Nat) : Prop :=
+  identity = true ∧ full = true ∧ posted = true ∧
+  published ≤ now ∧ now ≤ published + 2 ∧ 0 < price ∧ conf * 10000 ≤ price
+
+def settlementReady (expires now published : Nat) : Prop :=
+  expires ≤ now ∧ now < expires + 10 ∧ expires ≤ published ∧ published < expires + 10
+
+theorem oracle_freshness (i f p : Bool) (now published price conf : Nat)
+    (h : oracleReady i f p now published price conf) : now - published ≤ 2 := by
+  unfold oracleReady at h
+  omega
+
+theorem oracle_not_future (i f p : Bool) (now published price conf : Nat)
+    (h : oracleReady i f p now published price conf) : published ≤ now := by
+  exact h.2.2.2.1
+
+theorem oracle_confidence_bound (i f p : Bool) (now published price conf : Nat)
+    (h : oracleReady i f p now published price conf) : conf * 10000 ≤ price := by
+  exact h.2.2.2.2.2.2
+
+theorem settle_sample_in_window (expires now published : Nat)
+    (h : settlementReady expires now published) :
+    expires ≤ published ∧ published < expires + 10 := by
+  exact h.2.2
+
+theorem refund_excludes_settlement (expires now published : Nat)
+    (h : expires + 10 ≤ now) : ¬ settlementReady expires now published := by
+  intro hs
+  unfold settlementReady at hs
+  omega
+
+/- A successful terminal transition consumes the abstract open-position flag.
+   The effect flag is not a token transfer; correspondence remains separate. -/
+def terminalStep (active authorized : Bool) : Bool × Bool :=
+  if active && authorized then (false, true) else (active, false)
+
+theorem terminal_no_double_effect (authorized : Bool) :
+    terminalStep (terminalStep true true).1 authorized = (false, false) := by
+  cases authorized <;> rfl
+
+#print axioms oracle_freshness
+#print axioms oracle_not_future
+#print axioms oracle_confidence_bound
+#print axioms settle_sample_in_window
+#print axioms refund_excludes_settlement
+#print axioms terminal_no_double_effect
+
 end LeveragedPrediction

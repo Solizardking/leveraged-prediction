@@ -20,7 +20,13 @@ EXPECTED = {
     "settlement_preserves_backing",
     "refund_preserves_backing",
     "deposit_preserves_backing",
-    "withdrawal_preserves_backing"
+    "withdrawal_preserves_backing",
+    "oracle_freshness",
+    "oracle_not_future",
+    "oracle_confidence_bound",
+    "settle_sample_in_window",
+    "refund_excludes_settlement",
+    "terminal_no_double_effect"
 }
 # Lean's standard foundational axioms; no custom or admitted axioms.
 ALLOWED = {"propext", "Quot.sound", "Classical.choice"}

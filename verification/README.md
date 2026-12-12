@@ -58,7 +58,7 @@ The Settlement verification workflow runs three separate jobs: the Python
 model, the pinned Lean 4.19.0 kernel check, and locked Cargo unit and integration
 tests. The Rust toolchain is supplied by the Ubuntu runner and its version is
 recorded; a fully pinned Rust environment remains future work. Lean warnings
-are errors, and all seventeen expected theorem axiom reports must be present and
+are errors, and all twenty-three expected theorem axiom reports must be present and
 contain only the standard Lean axioms (propext, Quot.sound, Classical.choice).
 This is an arithmetic-model gate, not an executable or deployment certificate.
 
@@ -81,3 +81,34 @@ state machine. Connecting them to the implementation requires independent
 validation of actual token movements, aggregate collateral bookkeeping,
 atomicity, withdrawal admission and safety-reserve recomputation. No on-chain
 solvency guarantee is asserted. Kernel and axiom checks remain mandatory.
+
+## Oracle and terminal lifecycle abstraction
+
+The model assumes an identity check (owner, feed and exponent), full verification,
+and a nonzero posted slot. It expresses freshness, nonfuture publication,
+positive price, confidence bounds and settlement/refund window disjointness.
+Time is modeled as nonnegative mathematical integers; checked i64 conversion,
+serialization, cryptographic authentication and clock provenance require
+separate executable correspondence. The terminal transition consumes the
+abstract active flag once. This does not establish actual token-transfer
+atomicity, scheduler liveness or replay safety of a deployed binary.
+
+## Evidence and execution parity plan
+
+Verification evidence must bind the exact source commit, Cargo.lock digest,
+Lean version, theorem/axiom report, test report, compiled ELF digest, runtime
+version, fixture digest and explicit claim scope. Missing evidence is unknown,
+not a successful claim. The following are independent release gates:
+
+| Gate | Required evidence |
+| --- | --- |
+| Native Rust | Locked unit and independent model parity test results |
+| LiteSVM | Local fixture execution with account and balance comparisons, including failed transactions |
+| MagicBlock | Isolated local validator and ER lifecycle, scheduler and custody observations |
+| AXIOM | Authenticated evidence submission bound to source and artifact digests |
+| HADES | Independent verification and authenticated readback of the same evidence digest |
+| LEAN Trading | Read-only verification status keyed to an exact program build; no trade admission based on model-only proofs |
+
+The integration plan does not assume that an external endpoint or identity is
+configured. No live requests, signing, trading, deployment or custody operations
+are authorized by a verification result.
