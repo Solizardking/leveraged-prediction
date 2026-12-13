@@ -27,6 +27,9 @@ import { PythPriceChart } from "@/app/components/pyth-price-chart";
 import type { Direction } from "@/app/lib/domain";
 import { DEFAULT_PYTH_SYMBOL, isLeverGameSymbol } from "@/app/lib/pyth/symbols";
 
+/** How recently a play must have expired for its result to make a sound. */
+const SOUND_WINDOW_MS = 30_000;
+
 function compactAddress(address: string): string {
   return address.length > 12 ? `${address.slice(0, 4)}…${address.slice(-4)}` : address;
 }
@@ -107,25 +110,29 @@ export function GameArena() {
    * Sound FX. A kaching for every round won; the bandos fanfare when a win
    * makes three in a row. Settlement is what triggers them — a play that
    * expires and is still settling, or is refunded, makes no sound, because a
-   * refund is not a win. Plays already settled when the page loads are only
-   * remembered, never replayed.
+   * refund is not a win.
+   *
+   * Only plays that expired in the last half minute can sound. History
+   * arrives asynchronously (snapshot, indexer, websocket), so "whatever was
+   * settled at first render" is the wrong baseline: it is usually empty, and
+   * every past win would then ring the till as the history loaded. A recent
+   * expiry is a property of the play itself, so it holds however late the
+   * history turns up.
    */
-  const heard = useRef<Set<string> | null>(null);
+  const heard = useRef<Set<string>>(new Set());
   const streak = useRef(0);
   useEffect(() => {
-    const settled = plays.filter((p) => p.status === "won" || p.status === "lost");
-    if (heard.current === null) {
-      heard.current = new Set(settled.map((p) => p.id));
-      return;
-    }
-    const fresh = settled
-      .filter((p) => !heard.current!.has(p.id))
+    const now = Date.now();
+    const fresh = plays
+      .filter((p) => (p.status === "won" || p.status === "lost") && !heard.current.has(p.id))
       .sort((a, b) => a.expiresAt - b.expiresAt);
     for (const p of fresh) {
       heard.current.add(p.id);
+      // Settlement lands within ~10s of expiry; anything older is history.
+      if (now - p.expiresAt > SOUND_WINDOW_MS) continue;
       if (p.status === "won") {
         streak.current += 1;
-        playCue(streak.current > 0 && streak.current % 3 === 0 ? "bandos" : "kaching");
+        playCue(streak.current % 3 === 0 ? "bandos" : "kaching");
       } else {
         streak.current = 0;
       }

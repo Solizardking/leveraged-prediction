@@ -24,8 +24,15 @@ let master: GainNode | null = null;
 const buffers = new Map<Cue, AudioBuffer>();
 let loading: Promise<void> | null = null;
 const listeners = new Set<(on: boolean) => void>();
+/**
+ * The choice as made on this page. Storage can throw (private modes, blocked
+ * cookies); without this the toggle would show muted while `soundOn()` kept
+ * reading true from nowhere.
+ */
+let override: boolean | null = null;
 
 export function soundOn(): boolean {
+  if (override !== null) return override;
   try {
     return localStorage.getItem(KEY) !== "off";
   } catch {
@@ -34,10 +41,11 @@ export function soundOn(): boolean {
 }
 
 export function setSoundOn(on: boolean): void {
+  override = on;
   try {
     localStorage.setItem(KEY, on ? "on" : "off");
   } catch {
-    // Storage can be unavailable; the choice then lasts for this page only.
+    // Storage unavailable: the in-memory choice above still holds for this page.
   }
   listeners.forEach((fn) => fn(on));
   if (on) void prepare();
@@ -89,6 +97,8 @@ export function play(cue: Cue): void {
     // Not decoded yet (first trade before any gesture finished loading):
     // load now and play once ready.
     void prepare().then(() => {
+      // Muted while the clips were loading: honour it.
+      if (!soundOn()) return;
       const b = buffers.get(cue);
       if (!ctx || !master || !b) return;
       try {
