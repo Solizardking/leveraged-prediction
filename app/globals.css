@@ -2027,3 +2027,150 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--ink); outli
   }
   .oracle-privacy-grid > div:last-child { border-bottom: 0; }
 }
+
+/* ── Lean Curve launchpad ─────────────────────────────
+   Ported from lean-launches-app; styled on Lever's own tokens
+   (--bg/--card/--ink/--mut/--hair/--up/--down) with the Solana
+   purple→green gradient as the launchpad accent. All launchpad
+   classes are lp- prefixed so nothing collides with the game. */
+.lp-shell { display: flex; flex-direction: column; min-height: 100vh; }
+.lp-body { width: min(1120px, 100%); margin: 0 auto; padding: 28px 24px 72px; overflow-y: auto; width: 100%; }
+.lp-network-badge {
+  font-size: 11.5px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase;
+  color: var(--mut); border: 1px solid var(--hair); border-radius: 999px; padding: 4px 10px;
+  white-space: nowrap;
+}
+.lp-grad { background: linear-gradient(90deg, #9945FF, #14F195); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lp-muted { color: var(--mut); }
+.lp-small { font-size: 12.5px; }
+.lp-warn { color: var(--wait); }
+.lp-center { text-align: center; }
+.lp-buy { color: var(--up); font-weight: 700; }
+.lp-sell { color: var(--down); font-weight: 700; }
+
+.lp-card {
+  background: var(--card); border: 1px solid var(--hair); border-radius: 16px;
+  padding: 18px; display: grid; gap: 12px;
+}
+.lp-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border: 1px solid var(--hair); background: var(--card); color: var(--ink);
+  border-radius: 10px; padding: 10px 18px; font-weight: 600; font-size: 14px;
+  cursor: pointer; text-decoration: none; min-height: 42px;
+}
+.lp-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.lp-btn-primary {
+  background: linear-gradient(90deg, #9945FF, #14F195); border: none; color: #131417;
+}
+.lp-btn-primary:hover:not(:disabled) { filter: brightness(1.07); }
+.lp-wide { width: 100%; }
+.lp-link-btn { background: none; border: none; color: #9945FF; cursor: pointer; font: inherit; padding: 0; text-decoration: underline; }
+.lp-chip-btn {
+  border: 1px solid var(--hair); background: var(--card); color: var(--ink);
+  border-radius: 999px; padding: 4px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+}
+.lp-chip-btn.lp-on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+.lp-hero { max-width: 640px; margin-bottom: 26px; }
+.lp-hero h1 { margin: 7px 0 8px; font-size: clamp(30px, 4.5vw, 42px); line-height: 1.05; letter-spacing: -1px; }
+.lp-hero p { margin: 0 0 16px; line-height: 1.5; }
+
+.lp-feed-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
+.lp-tabs { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.lp-tabs > button {
+  border: 1px solid var(--hair); background: var(--card); color: var(--mut);
+  border-radius: 999px; padding: 6px 14px; font-weight: 600; font-size: 13px; cursor: pointer;
+}
+.lp-tabs > button.lp-on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.lp-tf-group { display: inline-flex; gap: 6px; margin-left: 8px; }
+.lp-launch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+.lp-empty-feed { justify-items: start; }
+.lp-launch-card { text-decoration: none; color: inherit; }
+.lp-launch-card:hover { border-color: var(--mut); }
+.lp-launch-head { display: flex; gap: 12px; align-items: center; }
+.lp-launch-img { width: 52px; height: 52px; border-radius: 12px; object-fit: cover; flex: 0 0 auto; background: var(--hair); }
+.lp-launch-img.lp-placeholder { background: linear-gradient(135deg, #9945FF55, #14F19555); }
+.lp-launch-meta { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; color: var(--mut); }
+.lp-progress { height: 8px; border-radius: 999px; background: var(--hair); overflow: hidden; }
+.lp-progress.lp-big { height: 12px; }
+.lp-progress-fill { height: 100%; background: linear-gradient(90deg, #9945FF, #14F195); border-radius: 999px; transition: width 0.4s ease; }
+
+.lp-bonding { display: grid; gap: 6px; margin-bottom: 14px; }
+.lp-bonding-head, .lp-bonding-meta { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; }
+.lp-bonding-meta { color: var(--mut); font-size: 12.5px; }
+
+.lp-launch { max-width: 680px; margin: 0 auto; }
+.lp-launch-form { gap: 16px; }
+.lp-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.lp-field { display: grid; gap: 5px; font-size: 13px; color: var(--mut); font-weight: 600; }
+.lp-field input, .lp-field textarea {
+  border: 1px solid var(--hair); background: var(--bg); color: var(--ink);
+  border-radius: 10px; padding: 10px 12px; font: inherit; font-weight: 500; min-width: 0;
+}
+.lp-field input:focus, .lp-field textarea:focus { outline: 2px solid #9945FF; outline-offset: 0; border-color: transparent; }
+.lp-dropzone {
+  display: flex; gap: 14px; align-items: center; border: 1.5px dashed var(--hair);
+  border-radius: 14px; padding: 14px; transition: border-color 0.15s ease;
+}
+.lp-dropzone.lp-over { border-color: #9945FF; }
+.lp-dropzone .lp-launch-img { width: 64px; height: 64px; }
+.lp-mint-line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.lp-grind-status { color: #9945FF; font-weight: 600; }
+.lp-advanced-toggle { justify-self: start; }
+.lp-advanced { display: grid; gap: 12px; }
+.lp-review { border: 1px solid var(--hair); border-radius: 12px; padding: 12px 14px; display: grid; gap: 7px; }
+.lp-review > div { display: flex; justify-content: space-between; gap: 14px; font-size: 13px; }
+.lp-review > div > span { color: var(--mut); }
+.lp-review-total { border-top: 1px solid var(--hair); padding-top: 7px; }
+
+.lp-coin-head { display: flex; gap: 16px; align-items: flex-start; margin-bottom: 20px; }
+.lp-coin-head .lp-launch-img { width: 72px; height: 72px; }
+.lp-coin-head h1 { margin: 0 0 4px; font-size: 30px; letter-spacing: -0.6px; }
+.lp-coin-head p { margin: 2px 0; }
+.lp-coin-price { font-weight: 600; }
+.lp-coin-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+.lp-coin-side { position: sticky; top: 16px; }
+.lp-chart { width: 100%; height: auto; display: block; }
+.lp-chart-empty { color: var(--mut); padding: 32px 0; text-align: center; }
+.lp-side-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+.lp-side-toggle button {
+  border: 1px solid var(--hair); background: var(--card); color: var(--mut);
+  border-radius: 10px; padding: 9px; font-weight: 700; cursor: pointer; font-size: 14px;
+}
+.lp-side-toggle button.is-buy { background: var(--up); border-color: var(--up); color: #fff; }
+.lp-side-toggle button.is-sell { background: var(--down); border-color: var(--down); color: #fff; }
+.lp-slippage { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 13px; color: var(--mut); }
+.lp-slippage input {
+  width: 64px; border: 1px solid var(--hair); background: var(--card); color: var(--ink);
+  border-radius: 8px; padding: 6px 8px; font: inherit;
+}
+.lp-single-action { grid-template-columns: 1fr; }
+.lp-replay { display: grid; gap: 12px; }
+.lp-replay-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.lp-replay-controls input[type="range"] { flex: 1; min-width: 120px; accent-color: #9945FF; }
+.lp-tape { display: grid; gap: 4px; max-height: 420px; overflow-y: auto; }
+.lp-tape-row {
+  display: flex; gap: 14px; align-items: baseline; font-size: 13px;
+  padding: 6px 10px; border-radius: 8px; opacity: 0.45;
+}
+.lp-tape-row.lp-lit { opacity: 1; background: var(--card); border: 1px solid var(--hair); }
+.lp-toast-stack {
+  position: fixed; right: 16px; bottom: 16px; z-index: 60; display: grid; gap: 8px;
+  max-width: min(380px, calc(100vw - 32px));
+}
+.lp-toast {
+  background: var(--card); border: 1px solid var(--hair); border-left: 4px solid var(--mut);
+  border-radius: 10px; padding: 10px 14px; display: grid; gap: 2px; cursor: pointer;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18); font-size: 13px; overflow-wrap: anywhere;
+}
+.lp-toast span { color: var(--mut); }
+.lp-toast-ok { border-left-color: var(--up); }
+.lp-toast-err { border-left-color: var(--down); }
+
+@media (max-width: 900px) {
+  .lp-coin-layout { grid-template-columns: 1fr; }
+  .lp-coin-side { position: static; }
+  .lp-grid-2 { grid-template-columns: 1fr; }
+  .lp-body { padding: 20px 14px 56px; }
+  .lp-network-badge { display: none; }
+}

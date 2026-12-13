@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-type PrimaryRoute = "trade" | "liquidity" | "leaderboard" | "privacy" | "oracle" | "poly";
+type PrimaryRoute = "trade" | "liquidity" | "leaderboard" | "privacy" | "oracle" | "poly" | "launchpad";
 
 export function RouteNav({ active }: { active: PrimaryRoute }) {
   return (
@@ -37,6 +37,13 @@ export function RouteNav({ active }: { active: PrimaryRoute }) {
       </Link>
       <Link href="/poly" aria-current={active === "poly" ? "page" : undefined}>
         Poly
+      </Link>
+      <Link
+        href="/launchpad"
+        aria-current={active === "launchpad" ? "page" : undefined}
+      >
+        <span className="route-label-full">Launchpad</span>
+        <span className="route-label-short" aria-hidden="true">Launch</span>
       </Link>
     </nav>
   );
