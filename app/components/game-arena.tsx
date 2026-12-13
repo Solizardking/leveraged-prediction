@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { CommandDeck } from "@/app/components/command-deck";
 import { BrandMark } from "@/app/components/brand-mark";
+import { DoubleCup } from "@/app/components/double-cup";
 import { FaucetClaim } from "@/app/components/faucet-claim";
 import { FaucetToast } from "@/app/components/faucet-toast";
 import { PriceArena } from "@/app/components/price-arena";
@@ -135,7 +136,7 @@ export function GameArena() {
   if (!snapshot) {
     return (
       <main className="loading-screen">
-        <div className="loading-mark">lever</div>
+        <div className="loading-cup"><DoubleCup label="LEVER" sub="10 SEC · 1000× · DEVNET" maxWidth={180} /></div>
         <strong>{error ? "Live market unavailable" : "Loading market"}</strong>
         <p>{error ?? "Connecting to the live price feed…"}</p>
         {error ? <button onClick={() => void refresh()} type="button">Try again</button> : null}

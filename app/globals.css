@@ -2027,3 +2027,64 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--ink); outli
   }
   .oracle-privacy-grid > div:last-child { border-bottom: 0; }
 }
+
+/* ── lean.trading double cup theme ─────────────────────
+   Dark CLAWD AXIOM palette with Solana purple/green, applied over the
+   Lever tokens in every theme. Up stays green and down stays red, so
+   colour still means money moving; purple is the brand/chrome accent. */
+:root, :root[data-theme="dark"], :root[data-theme="light"] {
+  --bg: #050507; --card: #12151b; --ink: #f5f7fa; --mut: #a1a6b3; --hair: #252831;
+  --up: #14f195; --down: #ff4757; --wait: #ffb547;
+  --up-tint: rgba(20, 241, 149, 0.1); --down-tint: rgba(255, 71, 87, 0.1);
+  --wait-tint: rgba(255, 181, 71, 0.12);
+  --scrim: rgba(0, 0, 0, 0.6);
+  --purple: #9945ff; --violet-ink: #c9a6ff;
+  --grad: linear-gradient(90deg, #9945ff, #14f195);
+  color-scheme: dark;
+}
+body {
+  background:
+    radial-gradient(70% 45% at 85% -10%, rgba(153, 69, 255, 0.16), rgba(5, 5, 7, 0) 70%),
+    radial-gradient(50% 35% at 0% 110%, rgba(20, 241, 149, 0.07), rgba(5, 5, 7, 0) 70%),
+    var(--bg);
+  background-attachment: fixed;
+}
+.topbar { background: rgba(5, 5, 7, 0.88); backdrop-filter: blur(8px); }
+h1, h2, .brand-wordmark, .loading-mark { font-family: var(--font-display), var(--font-figtree), system-ui, sans-serif; }
+.brand-mark { gap: 10px; }
+.brand-wordmark { font-weight: 700; font-size: 19px; letter-spacing: -0.02em; }
+.brand-dot { color: #14f195; }
+.brand-tag {
+  font-family: ui-monospace, "JetBrains Mono", Menlo, monospace; font-size: 10.5px; font-weight: 600;
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--violet-ink);
+  border: 1px solid rgba(153, 69, 255, 0.5); background: rgba(153, 69, 255, 0.12);
+  border-radius: 4px; padding: 3px 6px;
+}
+.route-nav a[aria-current="page"] { color: var(--ink); box-shadow: inset 0 -2px 0 #14f195; padding-bottom: 4px; }
+.route-nav a.route-out { color: var(--violet-ink); }
+.route-nav a.route-out:hover { color: var(--ink); }
+.wallet { background: var(--grad) !important; border-color: transparent !important; color: #050507 !important; font-weight: 700; }
+.wallet .dot { background: rgba(5, 5, 7, 0.45); }
+.wallet .dot.is-connected { background: #050507; }
+.quiet-button:hover:not(:disabled) { border-color: rgba(153, 69, 255, 0.6); color: var(--ink); }
+.play-up, .play-down { color: #050507; }
+.loading-screen { background: transparent; }
+.loading-cup { width: 180px; margin-bottom: 18px; }
+button:focus-visible, input:focus-visible { outline-color: #58e5f0; }
+
+/* double cup motion */
+.dc-float { animation: dc-float 5s ease-in-out infinite; }
+.dc-slosh { animation: dc-slosh 3.2s ease-in-out infinite; }
+.dc-ice, .dc-bob { animation: dc-bob 3.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.dc-pop { animation: dc-pop 2.4s ease-in infinite; transform-box: fill-box; }
+.dc-drip { animation: dc-drip 4.2s ease-in-out infinite; transform-box: fill-box; transform-origin: top; }
+.dc-shimmer { animation: dc-shimmer 2.8s ease-in-out infinite; }
+@keyframes dc-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+@keyframes dc-slosh { 0%,100% { transform: translateX(-40px); } 50% { transform: translateX(0); } }
+@keyframes dc-bob { 0%,100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-4px) rotate(5deg); } }
+@keyframes dc-pop { 0% { transform: translateY(6px); opacity: 0; } 30% { opacity: .9; } 100% { transform: translateY(-12px); opacity: 0; } }
+@keyframes dc-drip { 0%,20% { transform: scaleY(.12); } 70%,100% { transform: scaleY(1); } }
+@keyframes dc-shimmer { 0%,100% { opacity: .12; } 50% { opacity: .5; } }
+@media (prefers-reduced-motion: reduce) {
+  .dc-float, .dc-slosh, .dc-ice, .dc-bob, .dc-pop, .dc-drip, .dc-shimmer { animation: none; }
+}

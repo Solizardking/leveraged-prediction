@@ -23,21 +23,16 @@ export function RouteNav({ active }: { active: PrimaryRoute }) {
         <span className="route-label-short" aria-hidden="true">Leaders</span>
       </Link>
       <Link
-        href="/privacy"
-        aria-current={active === "privacy" ? "page" : undefined}
-      >
-        Privacy
-      </Link>
-      <Link
         href="/oracle"
         aria-current={active === "oracle" ? "page" : undefined}
       >
         <span className="route-label-full">Oracle markets</span>
         <span className="route-label-short" aria-hidden="true">Oracle</span>
       </Link>
-      <Link href="/poly" aria-current={active === "poly" ? "page" : undefined}>
-        Poly
-      </Link>
+      <a href="https://lean-launches.onrender.com" className="route-out">
+        <span className="route-label-full">Launches ↗</span>
+        <span className="route-label-short" aria-hidden="true">Launch ↗</span>
+      </a>
     </nav>
   );
 }

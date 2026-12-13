@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { BrandMark } from "@/app/components/brand-mark";
+import { DoubleCup } from "@/app/components/double-cup";
 import { RouteNav } from "@/app/components/route-nav";
 import { SessionIndicator } from "@/app/components/session-indicator";
 import { useGameSession } from "@/app/hooks/use-game-session";
@@ -163,7 +164,7 @@ export function LiquidityPage() {
   if (!snapshot || !values) {
     return (
       <main className="loading-screen">
-        <div className="loading-mark">lever</div>
+        <div className="loading-cup"><DoubleCup label="LEVER" sub="10 SEC · 1000× · DEVNET" maxWidth={180} /></div>
         <strong>{error ? "Liquidity unavailable" : "Loading liquidity"}</strong>
         <p>{error ?? "Reading the market pool and your shares…"}</p>
         {error ? (
