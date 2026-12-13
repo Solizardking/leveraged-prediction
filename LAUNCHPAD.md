@@ -191,3 +191,31 @@ Launchpad API:
   storage, and `LAUNCHPAD_DATA_DIR` on a persistent volume.
 - **Deployment — intentionally not done.** No deploy, no push; the branch
   exists only in this worktree.
+
+## GeckoTerminal market data (added 2026-12-12, dev order "use CG_API_KEY and add GeckoTerminal API V2")
+
+- **Client:** `app/lib/launchpad/server/geckoterminal.ts` — GeckoTerminal Public
+  API v2 (`https://api.geckoterminal.com/api/v2`, overridable via `GT_BASE_URL`),
+  pinned version header `Accept: application/json;version=20230203` on every
+  request. Key from env `CG_API_KEY`, sent as `x-cg-pro-api-key` only when set;
+  keyless against the public API otherwise. **Key hunt 2026-12-12: no
+  CG_API_KEY / COINGECKO_API_KEY exists on any of the 65 services in our Render
+  workspace — the integration ships keyless-capable; setting CG_API_KEY on the
+  lever-launchpad service is the dev's step.**
+- **Rate discipline:** 60 s in-memory cache + serialized throttle (8 upstream
+  calls/min keyless, 30/min keyed) — inside the public ~10/min limit. Upstream
+  errors surface as `GtError` → routes return 502 with the upstream status; no
+  fabricated data anywhere.
+- **Routes:** `GET /api/launchpad/market/trending`, `/new`, `/token-pools`,
+  `/ohlcv`, `/price` (normalized JSON: pools with USD price/FDV/reserve/24h
+  volume+txns, OHLCV as ascending `{time,open,high,low,close,volume}` bars,
+  simple prices with missing addresses as `null`).
+- **Wiring:** the coin route (`/api/launchpad/coins/[mint]`) now carries a
+  `market` field — the token's top GeckoTerminal pool (real data once a curve
+  graduates to a tracked DEX); `null` pre-graduation or on upstream error.
+  Pyth remains Lever's primary price source; this is complement/fallback only.
+- **Tests:** `tests/launchpad-geckoterminal.test.ts` — 11 tests (headers,
+  version pin, keyless vs keyed, base-URL override, pool normalization, cache
+  hit, throttle spacing, error surfacing, OHLCV ordering, price map). Full
+  suite after the change: 203 passed / 3 skipped; build green with all five
+  market routes in the route table.

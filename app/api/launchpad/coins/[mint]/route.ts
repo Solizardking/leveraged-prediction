@@ -3,6 +3,7 @@ import { PublicKey } from "@solana/web3.js";
 import { getCoin } from "@/app/lib/launchpad/server/store";
 import { getCurve, getCurveByMint, getMetadata } from "@/app/lib/launchpad/program/rpc";
 import { graduationProgress, marketCapLamports, spotPriceSol } from "@/app/lib/launchpad/program/quote";
+import { geckoTerminal } from "@/app/lib/launchpad/server/geckoterminal";
 
 export const dynamic = "force-dynamic";
 
@@ -23,9 +24,18 @@ export async function GET(_req: Request, { params }: { params: Promise<{ mint: s
     return NextResponse.json({ error: "not a lean curve token", record }, { status: 404 });
   }
   const metadata = await getMetadata(mintKey).catch(() => null);
+  // Market context (complement only): once a curve graduates, the token
+  // trades on a DEX pool that GeckoTerminal tracks. Pre-graduation tokens
+  // have no pool and this stays null; upstream errors degrade to null too —
+  // the on-chain curve data above is the source of truth either way.
+  const market = await geckoTerminal
+    .tokenPools("solana", mint)
+    .then((pools) => (pools.length ? pools[0] : null))
+    .catch(() => null);
   return NextResponse.json({
     record,
     metadata,
+    market,
     curve: {
       legacy: curve.legacy,
       address: curve.address.toBase58(),
