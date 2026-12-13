@@ -2088,3 +2088,5 @@ button:focus-visible, input:focus-visible { outline-color: #58e5f0; }
 @media (prefers-reduced-motion: reduce) {
   .dc-float, .dc-slosh, .dc-ice, .dc-bob, .dc-pop, .dc-drip, .dc-shimmer { animation: none; }
 }
+.sound-toggle { width: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.sound-toggle.is-on { color: #14f195; border-color: rgba(20, 241, 149, 0.45); }
