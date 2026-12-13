@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CommandDeck } from "@/app/components/command-deck";
 import { BrandMark } from "@/app/components/brand-mark";
 import { DoubleCup } from "@/app/components/double-cup";
+import { SoundToggle } from "@/app/components/sound-toggle";
+import { play as playCue } from "@/app/lib/sound";
 import { FaucetClaim } from "@/app/components/faucet-claim";
 import { FaucetToast } from "@/app/components/faucet-toast";
 import { PriceArena } from "@/app/components/price-arena";
@@ -101,6 +103,35 @@ export function GameArena() {
     },
     [persistent.plays, transaction.pendingPlay],
   );
+  /**
+   * Sound FX. A kaching for every round won; the bandos fanfare when a win
+   * makes three in a row. Settlement is what triggers them — a play that
+   * expires and is still settling, or is refunded, makes no sound, because a
+   * refund is not a win. Plays already settled when the page loads are only
+   * remembered, never replayed.
+   */
+  const heard = useRef<Set<string> | null>(null);
+  const streak = useRef(0);
+  useEffect(() => {
+    const settled = plays.filter((p) => p.status === "won" || p.status === "lost");
+    if (heard.current === null) {
+      heard.current = new Set(settled.map((p) => p.id));
+      return;
+    }
+    const fresh = settled
+      .filter((p) => !heard.current!.has(p.id))
+      .sort((a, b) => a.expiresAt - b.expiresAt);
+    for (const p of fresh) {
+      heard.current.add(p.id);
+      if (p.status === "won") {
+        streak.current += 1;
+        playCue(streak.current > 0 && streak.current % 3 === 0 ? "bandos" : "kaching");
+      } else {
+        streak.current = 0;
+      }
+    }
+  }, [plays]);
+
   const occupiedPositions =
     (snapshot?.plays.length ?? 0) +
     (transaction.pendingPlay &&
@@ -187,6 +218,7 @@ export function GameArena() {
               <strong className="num">${session.remainingAllowanceUsd?.toFixed(2)}</strong>
             </div>
           ) : null}
+          <SoundToggle />
           <div
             className="stat-block"
             title={snapshot.walletBalanceUsd === null
