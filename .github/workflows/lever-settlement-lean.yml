@@ -1,0 +1,50 @@
+name: Lever settlement model
+on:
+  pull_request:
+    paths:
+      - 'formal/LeverSettlement.lean'
+      - '.github/workflows/lever-settlement-lean.yml'
+      - 'programs/leveraged-prediction/src/**'
+  push:
+    branches: [main, clawd/lever-settlement-retry-proof]
+    paths:
+      - 'formal/LeverSettlement.lean'
+      - '.github/workflows/lever-settlement-lean.yml'
+      - 'programs/leveraged-prediction/src/**'
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install pinned Lean release
+        run: |
+          curl --fail --silent --show-error --location https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst -o "$RUNNER_TEMP/lean.tar.zst"
+          tar --zstd -xf "$RUNNER_TEMP/lean.tar.zst" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/lean-4.19.0-linux/bin" >> "$GITHUB_PATH"
+      - name: Kernel-check model and audit reported axioms
+        shell: bash
+        run: |
+          set -euo pipefail
+          lean --version
+          if grep -En '(^|[^[:alnum:]_])(sorry|admit|axiom|native_decide)([^[:alnum:]_]|$)' formal/LeverSettlement.lean; then
+            exit 1
+          fi
+          lean -DwarningAsError=true formal/LeverSettlement.lean | tee lean-axioms.txt
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          report = Path('lean-axioms.txt').read_text()
+          expected = {'at_most_one_credit','terminal_absorbs_all_retries','settle_then_refund','refund_then_settle'}
+          found = set()
+          for line in report.splitlines():
+              m = re.fullmatch(r"'LeverSettlement\.(\w+)' (does not depend on any axioms|depends on axioms: \[(.+)\])", line)
+              if m:
+                  found.add(m[1])
+                  assert not m[3] or set(m[3].split(', ')) <= {'propext','Classical.choice','Quot.sound'}, line
+          assert found == expected, (found, expected)
+          PY
