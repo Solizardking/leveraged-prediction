@@ -14,3 +14,9 @@ Run `lean formal/LeverSettlement.lean` with Lean 4.19.0, or see the Lever settle
 The Rust test `retry_and_noop_paths_have_no_domain_event_emission` checks source shape, not re-execution or token balances. `positions_with_the_same_nonce_are_isolated_by_market` checks lookup isolation, and the scheduling test checks account order and flags. They support the mapping but do not prove it.
 
 Next runtime regression: in an isolated local fixture, run early/no-oracle calls, one valid settlement, retry the exact instruction across the refund boundary, and compare market and user/escrow balances and counters. Add refund-first, zero payout, rollback after transfer, and fallback cases. No executable refinement, real-funds test, or production readiness is claimed.
+
+## Contribution from lean-solana-client
+
+Use [lean-solana-client's verification action](https://github.com/Solizardking/lean-solana-client/blob/master/docs/GITHUB-ACTION.md) as a candidate shared kernel checker once its release commit and toolchain are reviewed. Keep the separate theorem-by-theorem axiom gate above. Its native fixture writer provides a template for independently encoding unsigned messages: a useful first contribution is matching the full scheduled settle instruction (discriminator, nonce, task salt, account order, writable/signer bits) against Anchor-generated fixtures. That would test encoding, not payout execution; retain the stateful Rust/ER regression as a separate gate.
+
+The client's [read-only ELF attestation](https://github.com/Solizardking/lean-solana-client/tree/master/attest) can compare finalized base-layer program bytes to a pinned build, assuming a trusted RPC. It does not establish that an ER has loaded those same bytes. The x86-64 backend is an off-chain tool and not the lean-svm sBPF compiler. No SDK dependency, upstream PR, deployment or wallet access is needed for this model.
