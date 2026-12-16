@@ -5,7 +5,7 @@ namespace LeverSettlement
 /-- One fixed (UserPositions PDA, market ID, nonce). The Rust handler's
     salt comparison guards tries against a different scheduled task. -/
 inductive State where
-  | open
+  | pending
   | closed (credits : Nat)
 
 inductive Outcome where
@@ -25,11 +25,11 @@ inductive Attempt where
   | commit (outcome : Outcome) (route : Route) (amount : Nat)
 
 def State.credits : State → Nat
-  | .open => 0
+  | .pending => 0
   | .closed count => count
 
 def step : State → Attempt → State
-  | .open, .commit _ _ amount => .closed (if amount = 0 then 0 else 1)
+  | .pending, .commit _ _ amount => .closed (if amount = 0 then 0 else 1)
   | state, _ => state
 
 def run (state : State) (attempts : List Attempt) : State :=
@@ -51,7 +51,7 @@ theorem step_preserves_bound (state : State) (a : Attempt)
     (h : state.credits ≤ 1) : (step state a).credits ≤ 1 := by
   cases state with
   | closed n => simpa only [terminal_absorbs_retries] using h
-  | open =>
+  | pending =>
     cases a with
     | notReady => decide
     | wrongSalt => decide
@@ -66,25 +66,25 @@ theorem run_preserves_bound (attempts : List Attempt) (state : State)
   | cons a rest ih => exact ih (step state a) (step_preserves_bound state a h)
 
 theorem at_most_one_credit (attempts : List Attempt) :
-    (run .open attempts).credits ≤ 1 :=
-  run_preserves_bound attempts .open (by decide)
+    (run .pending attempts).credits ≤ 1 :=
+  run_preserves_bound attempts .pending (by decide)
 
 /-- A successful settlement (even a loss with zero payout) leaves a refund
     attempt with no effect, and the same holds with the order reversed. -/
 theorem settle_then_refund (a b : Nat) (r₁ r₂ : Route) :
-    step (step .open (.commit .settled r₁ a)) (.commit .refunded r₂ b) =
-      step .open (.commit .settled r₁ a) := by
+    step (step .pending (.commit .settled r₁ a)) (.commit .refunded r₂ b) =
+      step .pending (.commit .settled r₁ a) := by
   rfl
 
 theorem refund_then_settle (a b : Nat) (r₁ r₂ : Route) :
-    step (step .open (.commit .refunded r₁ a)) (.commit .settled r₂ b) =
-      step .open (.commit .refunded r₁ a) := by
+    step (step .pending (.commit .refunded r₁ a)) (.commit .settled r₂ b) =
+      step .pending (.commit .refunded r₁ a) := by
   rfl
 
-example : (run .open [.notReady, .wrongSalt, .abort,
+example : (run .pending [.notReady, .wrongSalt, .abort,
     .commit .settled .escrow 7, .commit .refunded .direct 3]).credits = 1 := by decide
 
-example : (run .open [.commit .settled .direct 0,
+example : (run .pending [.commit .settled .direct 0,
     .commit .refunded .escrow 3]).credits = 0 := by decide
 
 #print axioms at_most_one_credit
