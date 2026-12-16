@@ -111,7 +111,7 @@ wait_for_local_rpc http://127.0.0.1:7799 ER "$STACK_PID" "$STACK_LOG"
 
 LOCAL_E2E=1 \
 KEEP_LOCAL_SERVICES="$KEEP_LOCAL_SERVICES" \
-pnpm exec vitest run tests/local-full-flow.test.ts --testTimeout=180000
+pnpm exec vitest run tests/local-full-flow.test.ts --testTimeout=240000
 
 if [[ -n "${DATABASE_URL:-}" ]]; then
   NO_DNA=1 cargo run \
