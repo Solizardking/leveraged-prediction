@@ -67,6 +67,10 @@ const ORACLE_FEED_ID = Buffer.from("c6ad3e841d9c0f248adff90cf776f839fd59f1cbd8ff
 const INITIAL_LIQUIDITY = 101_000_000_000n;
 const USER_COLLATERAL = 10_000_000n;
 const PLAY_USD = 1;
+// Rust's task runs up to 25 one-second iterations, and positions last 10 seconds.
+const POSITION_DURATION_SECONDS = 10;
+const SETTLEMENT_TASK_ITERATIONS = 25;
+const RETRY_END_GRACE_SECONDS = 2;
 const OPEN_PRICE = 100_000_000;
 const UP_SETTLE_PRICE = 100_050_000;
 const DOWN_ENTRY_PRICE = 100_050_000;
@@ -394,7 +398,7 @@ suite("local wallet-to-settlement flow", () => {
       });
     }
     await eventually("ER token mirrors", async () => {
-      const accounts = await Promise.all([userTokenAccount, poolTokenAccount, feeTokenAccount].map(
+      const accounts = await Promise.all([userTokenAccount, poolTokenAccount, feeTokenAccount, payoutEscrow].map(
         (account) => erConnection.getAccountInfo(account, "confirmed"),
       ));
       return accounts.every((account) => account?.owner.equals(TOKEN_PROGRAM_ID));
@@ -467,6 +471,8 @@ suite("local wallet-to-settlement flow", () => {
     );
     expect(sessionSignerInfo?.owner.equals(DELEGATION_PROGRAM_ID) ?? false).toBe(false);
     const progress: TransactionProgress[] = [];
+    const retryEvidence: Array<{ direction: "up" | "down"; expiresAt: number; observedThrough: number }> = [];
+    const payoutEscrow = getAssociatedTokenAddressSync(mint, userPositions, true);
     const play = async (direction: "up" | "down", entryPrice: number, settlementPrice: number) => {
       signatures.er.push(await sendTransaction(erConnection, new Transaction().add(
         updatePriceFeedIx(admin.publicKey, entryPrice),
@@ -477,7 +483,7 @@ suite("local wallet-to-settlement flow", () => {
           async (address) => (await getAccount(erConnection, address, "confirmed")).amount,
         ),
       );
-      const [beforeBalance, beforePool, beforeFee] = await readBalances();
+      const [beforeBalance, beforePool, beforeFee, beforeEscrow] = await readBalances();
       let keepOracleFresh = true;
       let oracleRefreshError: unknown;
       const refreshOracle = (async () => {
@@ -542,10 +548,11 @@ suite("local wallet-to-settlement flow", () => {
       const collateral = BigInt(opened[0].collateral);
       expect(collateral).toBe(1_000_000n);
       expect(opened[0].entryPrice).toBe(BigInt(entryPrice));
-      const [openBalance, openPool, openFee] = await readBalances();
+      const [openBalance, openPool, openFee, openEscrow] = await readBalances();
       expect(openBalance).toBe(beforeBalance - collateral);
       expect(openPool).toBe(beforePool + collateral);
       expect(openFee).toBe(beforeFee);
+      expect(openEscrow).toBe(beforeEscrow);
       const activeSnapshot = await readLiveSnapshot(admin.publicKey.toBase58());
       expect(activeSnapshot.plays).toHaveLength(1);
       expect(activeSnapshot.walletAddress).toBe(admin.publicKey.toBase58());
@@ -613,12 +620,32 @@ suite("local wallet-to-settlement flow", () => {
       const profitFee = grossProfit / 10n;
       const protocolFee = profitFee / 5n;
       const payout = collateral + grossProfit - profitFee;
-      const [afterBalance, afterPool, afterFee] = await readBalances();
+      const [afterBalance, afterPool, afterFee, afterEscrow] = await readBalances();
       expect(afterBalance).toBe(openBalance + payout);
       expect(afterPool).toBe(openPool - payout - protocolFee);
       expect(afterFee).toBe(openFee + protocolFee);
+      expect(afterEscrow).toBe(openEscrow);
       expect(afterBalance + afterPool + afterFee).toBe(beforeBalance + beforePool + beforeFee);
       expect(afterBalance).toBeGreaterThan(beforeBalance);
+      // Observe later scheduler ticks through the refund window without
+      // forging the crank signer or starting another play in this market.
+      const end = opened[0].expiresAt - POSITION_DURATION_SECONDS +
+        SETTLEMENT_TASK_ITERATIONS + RETRY_END_GRACE_SECONDS;
+      const terminal = await erConnection.getMultipleAccountsInfo([market, userPositions], "confirmed");
+      expect(terminal.every((account) => account !== null)).toBe(true);
+      let observedThrough = 0;
+      let polls = 0;
+      const deadline = Date.now() + 45_000;
+      do {
+        if (Date.now() >= deadline) throw new Error("ER clock did not reach the scheduler observation boundary");
+        await new Promise((done) => setTimeout(done, 750));
+        observedThrough = await chainTimestamp(erConnection);
+        expect(await readBalances()).toEqual([afterBalance, afterPool, afterFee, afterEscrow]);
+        const accounts = await erConnection.getMultipleAccountsInfo([market, userPositions], "confirmed");
+        expect(accounts.map((account) => account?.data)).toEqual(terminal.map((account) => account?.data));
+        polls += 1;
+      } while (observedThrough < end || polls < 2);
+      retryEvidence.push({ direction, expiresAt: opened[0].expiresAt, observedThrough });
       clearOpenIntent(admin.publicKey.toBase58(), MARKET_ID);
     };
 
@@ -644,6 +671,7 @@ suite("local wallet-to-settlement flow", () => {
       phases: progress.map((update) => update.phase),
       finalBalanceUsd: finalSnapshot.walletBalanceUsd,
       scheduler: "magicblock-native",
+      retryEvidence,
     }, null, 2));
-  }, 180_000);
+  }, 240_000);
 });
