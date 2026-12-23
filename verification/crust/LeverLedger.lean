@@ -255,6 +255,20 @@ theorem a_settlement_pays_and_is_counted (calls : List Call) (n m : Nat) (won : 
   simp only [step, close, h, funds, reduceIte, and_true]
   omega
 
+/-- An open position can always be refunded, whatever happened before. In the program the scheduler can do this, and after
+    a delay anyone can, with `rescue_position`. This does not say that somebody will. -/
+theorem an_open_position_can_always_be_refunded (calls : List Call) (n : Nat) (p : Position) (rest : List Position)
+    (h : take n (run calls).positions = some (p, rest)) :
+    let after := step (run calls) (.refund n)
+    after.closings n = 1 ∧ held n after.positions = 0 ∧ after.paid = (run calls).paid + p.collateral ∧
+      after.fees = (run calls).fees := by
+  have funds : p.collateral + 0 ≤ (run calls).pool := (a_payment_never_lacks_funds calls n 0 true p rest h).2
+  have count := (take_some h).2 n
+  have := (run_good calls).once n
+  simp only [reduceIte] at count
+  simp only [step, close, h, id, funds, reduceIte, Nat.add_zero, and_true, true_and]
+  omega
+
 /-- Once closed, another settlement or refund of the same position changes nothing. -/
 theorem a_retry_changes_nothing (calls : List Call) (n m : Nat) (won : Bool) (h : (run calls).closings n = 1) :
     step (run calls) (.settle n m won) = run calls ∧ step (run calls) (.refund n) = run calls := by
