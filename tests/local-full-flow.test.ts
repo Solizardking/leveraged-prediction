@@ -477,12 +477,15 @@ suite("local wallet-to-settlement flow", () => {
       signatures.er.push(await sendTransaction(erConnection, new Transaction().add(
         updatePriceFeedIx(admin.publicKey, entryPrice),
       ), admin));
-      // Independent base-unit accounting across the three local custody accounts.
-      const readBalances = async () => Promise.all(
-        [userTokenAccount, poolTokenAccount, feeTokenAccount].map(
-          async (address) => (await getAccount(erConnection, address, "confirmed")).amount,
-        ),
-      );
+      // Independent base-unit accounting across the four local custody accounts.
+      // Kept as a tuple, not a mapped array, so typecheck rejects a missing account.
+      const amount = async (address: PublicKey) => (await getAccount(erConnection, address, "confirmed")).amount;
+      const readBalances = async () => Promise.all([
+        amount(userTokenAccount),
+        amount(poolTokenAccount),
+        amount(feeTokenAccount),
+        amount(payoutEscrow),
+      ]);
       const [beforeBalance, beforePool, beforeFee, beforeEscrow] = await readBalances();
       let keepOracleFresh = true;
       let oracleRefreshError: unknown;

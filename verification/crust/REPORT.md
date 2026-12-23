@@ -14,7 +14,7 @@ Research only. This is not an audit and says nothing about any deployed program.
 | Accounting conservation | Yes, for any sequence of calls | One settlement at a time, 56,832 cases | Nothing |
 | Bounded arithmetic | Yes, for the program's limits | Same 56,832 cases | Nothing |
 | Solvency and reserve | Yes, for any sequence of calls | Unit tests of the check when a position opens | Nothing |
-| At most one settlement or refund | Yes, for any sequence of calls | Position lookup only | Nothing. The test meant to show it cannot pass (finding 1) |
+| At most one settlement or refund | Yes, for any sequence of calls | Position lookup only | Nothing. The test meant to show it was broken and has not been run since the fix (finding 1) |
 | At least one settlement or refund | **No** | Nothing | Nothing (finding 2) |
 | Liquidity share pricing | **No** | Unit tests with a few values | Nothing |
 
@@ -56,7 +56,7 @@ Five deliberate mistakes in the model were tried, such as not counting a closing
 
 ## Findings
 
-1. **The local retry test cannot pass as written.** In `tests/local-full-flow.test.ts`, `readBalances` (line 481) reads three accounts, but its callers unpack four values. The escrow balance is therefore always `undefined`. The direct escrow checks (lines 555 and 627) compare `undefined` with `undefined` and always pass. The check inside the retry window (line 643) compares three items with four and always fails. Both behaviours were confirmed on the repo's vitest 4.1.11 with a small copy of the code, not with the full test. Adding `payoutEscrow` to the list on line 482 should fix it. Until it then passes, there is no runtime evidence for retries.
+1. **The local retry test could not pass. Fixed after this review, but the full test has not been run.** At the reviewed commit, `readBalances` in `tests/local-full-flow.test.ts` read three accounts, but its callers unpacked four values. The escrow balance was always `undefined`, so the direct escrow checks always passed and the check inside the retry window always failed. It now reads the escrow account too, and `pnpm typecheck` fails if an account is left out. Until the full local test passes, there is still no runtime evidence for retries.
 
 2. **At most once is proved. At least once is not.** Only `settle_position` closes a position, and only the scheduler can sign for it. The task runs 25 times, one second apart, and refunds start 20 seconds after opening. That leaves about five tries for a refund. If they all fail, this source has no other way to close the position. The user's collateral stays in the pool, and liquidity providers can't deposit or withdraw, because both need a market with no open positions. This was read from the source and not reproduced.
 
@@ -84,7 +84,7 @@ The ledger is more permissive than the program. It has no size limits, position 
 
 ## Next steps
 
-1. Fix finding 1, then run the local MagicBlock test and keep its output.
+1. Run the local MagicBlock test with the fix for finding 1, and keep its output.
 2. Run `settle_position` from the compiled program in LiteSVM with made-up accounts, and compare every balance with the ledger. Cover a win, a loss with no payout, a refund, a repeat after each, the escrow path and a failed transfer. This would be the first evidence about how the compiled program moves money. LiteSVM can skip signature checks, so it needs no scheduler key. It would not test the real scheduler.
 3. Decide what should happen to a position when the scheduler never settles it.
 4. Model share pricing for deposits and withdrawals, including rounding.
