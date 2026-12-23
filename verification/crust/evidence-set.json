@@ -1,0 +1,295 @@
+{
+ "rows": [
+  {
+   "artifact": null,
+   "assumptions": [
+    "Whether the model matches the program is for a person to judge.",
+    "Trusts the Lean kernel and its three standard axioms."
+   ],
+   "kind": "model",
+   "obligations": [
+    {
+     "id": "LeverSettlement.at_most_one_credit",
+     "reason": null,
+     "verdict": "proved"
+    },
+    {
+     "id": "LeverSettlement.refund_then_settle",
+     "reason": null,
+     "verdict": "proved"
+    },
+    {
+     "id": "LeverSettlement.run_preserves_bound",
+     "reason": null,
+     "verdict": "proved"
+    },
+    {
+     "id": "LeverSettlement.settle_then_refund",
+     "reason": null,
+     "verdict": "proved"
+    },
+    {
+     "id": "LeverSettlement.step_preserves_bound",
+     "reason": null,
+     "verdict": "proved"
+    },
+    {
+     "id": "LeverSettlement.terminal_absorbs_all_retries",
+     "reason": null,
+     "verdict": "proved"
+    },
+    {
+     "id": "LeverSettlement.terminal_absorbs_retries",
+     "reason": null,
+     "verdict": "proved"
+    }
+   ],
+   "scope": "a Lean model written by a person. Says nothing about the compiled program",
+   "source": {
+    "path": "formal/LeverSettlement.lean",
+    "sha256": "2451577dfda4efd3c9402b5aa6412d6651448ca5ad933d59414bf17b89535ee2"
+   },
+   "tool": {
+    "lean": "4.36.0"
+   }
+  },
+  {
+   "artifact": null,
+   "assumptions": [
+    "Whether the model matches the program is for a person to judge.",
+    "Trusts the Lean kernel and its three standard axioms."
+   ],
+   "kind": "model",
+   "obligations": [
+    {
+     "id": "LeveragedPrediction.accounting",
+     "reason": null,
+     "verdict": "proved"
+    },
+    {
+     "id": "LeveragedPrediction.break_even",
+     "reason": null,
+     "verdict": "proved"
+    },
+    {
+     "id": "LeveragedPrediction.deposit_preserves_backing",
+     "reason": null,
+     "verdict": "proved"
+    },
+    {
+     "id": "LeveragedPrediction.exclusive_profit_loss",
+     "reason": null,
+     "verdict": "proved"
+    },
+    {
+     "id": "LeveragedPrediction.fee_bound",
+     "reason": null,
+     "verdict": "proved"
+    },
+    {
+     "id": "LeveragedPrediction.fee_partition",
+     "reason": null,
+     "verdict": "proved"
+    },
+    {
+     "id": "LeveragedPrediction.gross_bound",
+     "reason": null,
+     "verdict": "proved"
+    },
+    {
+     "id": "LeveragedPrediction.loss_bound",
+     "reason": null,
+     "verdict": "proved"
+    },
+    {
+     "id": "LeveragedPrediction.opening_preserves_backing",
+     "reason": null,
+     "verdict": "proved"
+    },
+    {
+     "id": "LeveragedPrediction.oracle_confidence_bound",
+     "reason": null,
+     "verdict": "proved"
+    },
+    {
+     "id": "LeveragedPrediction.oracle_freshness",
+     "reason": null,
+     "verdict": "proved"
+    },
+    {
+     "id": "LeveragedPrediction.oracle_not_future",
+     "reason": null,
+     "verdict": "proved"
+    },
+    {
+     "id": "LeveragedPrediction.payout_bound",
+     "reason": null,
+     "verdict": "proved"
+    },
+    {
+     "id": "LeveragedPrediction.profit_fee_floor",
+     "reason": null,
+     "verdict": "proved"
+    },
+    {
+     "id": "LeveragedPrediction.protocol_fee_bound",
+     "reason": null,
+     "verdict": "proved"
+    },
+    {
+     "id": "LeveragedPrediction.protocol_fee_floor",
+     "reason": null,
+     "verdict": "proved"
+    },
+    {
+     "id": "LeveragedPrediction.refund_excludes_settlement",
+     "reason": null,
+     "verdict": "proved"
+    },
+    {
+     "id": "LeveragedPrediction.refund_preserves_backing",
+     "reason": null,
+     "verdict": "proved"
+    },
+    {
+     "id": "LeveragedPrediction.settle_sample_in_window",
+     "reason": null,
+     "verdict": "proved"
+    },
+    {
+     "id": "LeveragedPrediction.settlement_outflow_bound",
+     "reason": null,
+     "verdict": "proved"
+    },
+    {
+     "id": "LeveragedPrediction.settlement_preserves_backing",
+     "reason": null,
+     "verdict": "proved"
+    },
+    {
+     "id": "LeveragedPrediction.terminal_no_double_effect",
+     "reason": null,
+     "verdict": "proved"
+    },
+    {
+     "id": "LeveragedPrediction.withdrawal_preserves_backing",
+     "reason": null,
+     "verdict": "proved"
+    }
+   ],
+   "scope": "a Lean model written by a person. Says nothing about the compiled program",
+   "source": {
+    "path": "verification/Settlement.lean",
+    "sha256": "6b70c1f1bdacda8d6fc4e544b929baa527e1da7827a8da0f7a962c2729f8e713"
+   },
+   "tool": {
+    "lean": "4.36.0"
+   }
+  },
+  {
+   "artifact": null,
+   "assumptions": [
+    "Whether the model matches the program is for a person to judge.",
+    "Trusts the Lean kernel and its three standard axioms."
+   ],
+   "kind": "model",
+   "obligations": [
+    {
+     "id": "LeverLedger.close_good",
+     "reason": null,
+     "verdict": "proved"
+    },
+    {
+     "id": "LeverLedger.div_down",
+     "reason": null,
+     "verdict": "proved"
+    },
+    {
+     "id": "LeverLedger.div_up",
+     "reason": null,
+     "verdict": "proved"
+    },
+    {
+     "id": "LeverLedger.outflow_bound",
+     "reason": null,
+     "verdict": "proved"
+    },
+    {
+     "id": "LeverLedger.run_good",
+     "reason": null,
+     "verdict": "proved"
+    },
+    {
+     "id": "LeverLedger.step_good",
+     "reason": null,
+     "verdict": "proved"
+    },
+    {
+     "id": "LeverLedger.take_none",
+     "reason": null,
+     "verdict": "proved"
+    },
+    {
+     "id": "LeverLedger.take_some",
+     "reason": null,
+     "verdict": "proved"
+    },
+    {
+     "id": "a_payment_never_lacks_funds",
+     "reason": null,
+     "verdict": "proved"
+    },
+    {
+     "id": "a_position_closes_at_most_once",
+     "reason": null,
+     "verdict": "proved"
+    },
+    {
+     "id": "a_retry_changes_nothing",
+     "reason": null,
+     "verdict": "proved"
+    },
+    {
+     "id": "a_settlement_pays_and_is_counted",
+     "reason": null,
+     "verdict": "proved"
+    },
+    {
+     "id": "open_positions_stay_backed",
+     "reason": null,
+     "verdict": "proved"
+    },
+    {
+     "id": "settlement_fits_the_machine",
+     "reason": null,
+     "verdict": "proved"
+    },
+    {
+     "id": "the_caps_already_imply_the_solvency_check",
+     "reason": null,
+     "verdict": "proved"
+    },
+    {
+     "id": "the_signed_form_agrees",
+     "reason": null,
+     "verdict": "proved"
+    },
+    {
+     "id": "value_is_conserved",
+     "reason": null,
+     "verdict": "proved"
+    }
+   ],
+   "scope": "a Lean model written by a person. Says nothing about the compiled program",
+   "source": {
+    "path": "verification/crust/LeverLedger.lean",
+    "sha256": "49c9381eaa79f4d7781fbc474009da2db3e8fe9b043783f30483bdbd6c53b17f"
+   },
+   "tool": {
+    "lean": "4.36.0"
+   }
+  }
+ ],
+ "schema": "crust/evidence-set/draft-1",
+ "subject": "Lever settlement: models only, nothing about the compiled program"
+}
