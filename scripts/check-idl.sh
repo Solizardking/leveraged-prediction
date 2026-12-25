@@ -2,7 +2,7 @@
 set -eu
 
 idl=${1:-target/idl/leveraged_prediction.json}
-expected=b62351025d33c95c3a02d13a8bfbeb68347df30ded2fa93a627f80540720c434
+expected=3e1b7b95b8ab76eb500a6dfd32856f4a9fcb2bc7f719edb0f29439b2c761798e
 actual=$(
   LC_ALL=C LANG=C jq -cS '{instructions,accounts,events,types,errors}' "$idl" |
     LC_ALL=C LANG=C shasum -a 256 |

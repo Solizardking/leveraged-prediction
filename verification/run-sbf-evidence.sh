@@ -26,6 +26,8 @@ elf="$build_dir/leveraged_prediction.so"
 test -s "$elf"
 cp "$elf" "$EVIDENCE_DIR/leveraged_prediction.so"
 python verification/litesvm_account_smoke.py --elf "$EVIDENCE_DIR/leveraged_prediction.so" > "$EVIDENCE_DIR/account-smoke.json"
+# Not part of the bundle: its manifest and claim scope cover account setup only.
+python verification/litesvm_rescue_position.py --elf "$EVIDENCE_DIR/leveraged_prediction.so"
 (
   cd "$EVIDENCE_DIR"
   sha256sum source-commit.txt cargo-lock.sha256 toolchain.txt leveraged_prediction.so account-smoke.json > SHA256SUMS

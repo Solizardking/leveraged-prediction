@@ -4,6 +4,7 @@ use crate::PROGRAM_ID;
 
 pub mod cancel_withdrawal;
 pub mod claim_fallback_payout;
+pub mod claim_faucet;
 pub mod cpi_event;
 pub mod delegate_market;
 pub mod delegate_user_liquidity;
@@ -17,6 +18,7 @@ pub mod initialize_user_positions;
 pub mod open_position;
 pub mod process_undelegation;
 pub mod request_withdrawal;
+pub mod rescue_position;
 pub mod set_market_mode;
 pub mod settle_position;
 pub mod undelegate_user_liquidity;
@@ -24,6 +26,7 @@ pub mod withdraw_protocol_fees;
 
 pub use self::cancel_withdrawal::*;
 pub use self::claim_fallback_payout::*;
+pub use self::claim_faucet::*;
 pub use self::cpi_event::*;
 pub use self::delegate_market::*;
 pub use self::delegate_user_liquidity::*;
@@ -37,6 +40,7 @@ pub use self::initialize_user_positions::*;
 pub use self::open_position::*;
 pub use self::process_undelegation::*;
 pub use self::request_withdrawal::*;
+pub use self::rescue_position::*;
 pub use self::set_market_mode::*;
 pub use self::settle_position::*;
 pub use self::undelegate_user_liquidity::*;
@@ -48,6 +52,7 @@ pub use self::withdraw_protocol_fees::*;
 pub enum LeveragedPredictionInstruction {
     CancelWithdrawal(CancelWithdrawal),
     ClaimFallbackPayout(ClaimFallbackPayout),
+    ClaimFaucet(ClaimFaucet),
     DelegateMarket(DelegateMarket),
     DelegateUserLiquidity(DelegateUserLiquidity),
     DelegateUserPositions(DelegateUserPositions),
@@ -60,6 +65,7 @@ pub enum LeveragedPredictionInstruction {
     OpenPosition(OpenPosition),
     ProcessUndelegation(ProcessUndelegation),
     RequestWithdrawal(RequestWithdrawal),
+    RescuePosition(RescuePosition),
     SetMarketMode(SetMarketMode),
     SettlePosition(SettlePosition),
     UndelegateUserLiquidity(UndelegateUserLiquidity),
@@ -95,6 +101,15 @@ impl carbon_core::instruction::InstructionDecoder<'_> for LeveragedPredictionDec
                 return Some(carbon_core::instruction::DecodedInstruction {
                     program_id: instruction.program_id,
                     data: LeveragedPredictionInstruction::ClaimFallbackPayout(decoded),
+                    accounts: instruction.accounts.clone(),
+                });
+            }
+        }
+        {
+            if let Some(decoded) = claim_faucet::ClaimFaucet::decode(data) {
+                return Some(carbon_core::instruction::DecodedInstruction {
+                    program_id: instruction.program_id,
+                    data: LeveragedPredictionInstruction::ClaimFaucet(decoded),
                     accounts: instruction.accounts.clone(),
                 });
             }
@@ -207,6 +222,15 @@ impl carbon_core::instruction::InstructionDecoder<'_> for LeveragedPredictionDec
                 return Some(carbon_core::instruction::DecodedInstruction {
                     program_id: instruction.program_id,
                     data: LeveragedPredictionInstruction::RequestWithdrawal(decoded),
+                    accounts: instruction.accounts.clone(),
+                });
+            }
+        }
+        {
+            if let Some(decoded) = rescue_position::RescuePosition::decode(data) {
+                return Some(carbon_core::instruction::DecodedInstruction {
+                    program_id: instruction.program_id,
+                    data: LeveragedPredictionInstruction::RescuePosition(decoded),
                     accounts: instruction.accounts.clone(),
                 });
             }

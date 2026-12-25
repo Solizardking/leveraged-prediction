@@ -255,6 +255,11 @@
      "verdict": "proved"
     },
     {
+     "id": "an_open_position_can_always_be_refunded",
+     "reason": null,
+     "verdict": "proved"
+    },
+    {
      "id": "open_positions_stay_backed",
      "reason": null,
      "verdict": "proved"
@@ -283,7 +288,7 @@
    "scope": "a Lean model written by a person. Says nothing about the compiled program",
    "source": {
     "path": "verification/crust/LeverLedger.lean",
-    "sha256": "49c9381eaa79f4d7781fbc474009da2db3e8fe9b043783f30483bdbd6c53b17f"
+    "sha256": "751aedb5c47e5417e258b9575874680c46bf41dbc3fd1dcb67869ba9f30dc907"
    },
    "tool": {
     "lean": "4.36.0"

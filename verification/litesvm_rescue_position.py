@@ -63,8 +63,8 @@ class World:
     def put(self, key, owner, data):
         self.svm.set_account(key, Account(10**9, data, owner))
 
-    def token(self, owner, amount):
-        key, _ = pda(ATA, owner, TOKEN, self.mint)
+    def token(self, owner, amount, key=None):
+        key = key or pda(ATA, owner, TOKEN, self.mint)[0]
         self.put(key, TOKEN, struct.pack("<32s32sQI32sBIQQI32s", bytes(self.mint), bytes(owner), amount,
                                          0, bytes(32), 1, 0, 0, 0, 0, bytes(32)))
         return key
@@ -121,9 +121,10 @@ def run(elf):
     w.at(RESCUE_AT - 1)
     refused(w.rescue(0), "RescueTooEarly")
     w.at(RESCUE_AT)
-    refused(w.rescue(0, escrow=w.thief), "ConstraintAssociated")
-    refused(w.rescue(0, escrow=w.wallet), "ConstraintAssociated")
-    refused(w.rescue(0, pool=w.fees), "ConstraintAssociated")
+    refused(w.rescue(0, escrow=w.thief), "ConstraintTokenOwner")
+    refused(w.rescue(0, escrow=w.wallet), "ConstraintTokenOwner")
+    refused(w.rescue(0, pool=w.fees), "ConstraintTokenOwner")
+    refused(w.rescue(0, escrow=w.token(w.positions, 0, Pubkey.new_unique())), "ConstraintAssociated")
     refused(w.rescue(0, user=w.stranger.pubkey()), "ConstraintSeeds")
     passed(w.rescue(7))
     assert w.state() == start, "a refused or unknown rescue changed something"
