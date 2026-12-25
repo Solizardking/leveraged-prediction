@@ -25,6 +25,7 @@ pub(crate) use instructions::initialize_user_liquidity::__client_accounts_initia
 pub(crate) use instructions::initialize_user_positions::__client_accounts_initialize_user_positions;
 pub(crate) use instructions::open_position::__client_accounts_open_position;
 pub(crate) use instructions::request_withdrawal::__client_accounts_manage_withdrawal;
+pub(crate) use instructions::rescue_position::__client_accounts_rescue_position;
 pub(crate) use instructions::set_market_mode::__client_accounts_admin_market;
 pub(crate) use instructions::settle_position::__client_accounts_settle_position;
 pub(crate) use instructions::undelegate_user_liquidity::__client_accounts_undelegate_user_liquidity;
@@ -58,6 +59,8 @@ pub const ORACLE_MAX_AGE_SECONDS: u16 = 2;
 pub const ORACLE_MAX_CONFIDENCE_BPS: u16 = 1;
 pub const SETTLEMENT_TASK_INTERVAL_MILLIS: i64 = 1_000;
 pub const SETTLEMENT_TASK_ITERATIONS: i64 = 25;
+/// How long after expiry anyone may refund a position that the scheduler never closed.
+pub const RESCUE_DELAY_SECONDS: i64 = 60;
 
 pub fn require_market_financial_capacity(active_positions: u32) -> Result<()> {
     require!(
@@ -299,6 +302,10 @@ pub mod leveraged_prediction {
         task_salt: [u8; 32],
     ) -> Result<()> {
         instructions::settle_position::handler(ctx, nonce, task_salt)
+    }
+
+    pub fn rescue_position(ctx: Context<RescuePosition>, nonce: u32) -> Result<()> {
+        instructions::rescue_position::handler(ctx, nonce)
     }
 
     pub fn withdraw_protocol_fees(ctx: Context<WithdrawProtocolFees>, amount: u64) -> Result<()> {

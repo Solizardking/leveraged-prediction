@@ -2,6 +2,8 @@
 use crate::LeveragedPredictionDecoder;
 use crate::PROGRAM_ID;
 
+pub mod claim_receipt;
+pub mod faucet_stats;
 pub mod market;
 pub mod protocol_config;
 pub mod user_liquidity;
@@ -11,6 +13,8 @@ pub mod user_positions;
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(tag = "type", content = "data"))]
 pub enum LeveragedPredictionAccount {
+    ClaimReceipt(Box<claim_receipt::ClaimReceipt>),
+    FaucetStats(Box<faucet_stats::FaucetStats>),
     Market(Box<market::Market>),
     ProtocolConfig(Box<protocol_config::ProtocolConfig>),
     UserLiquidity(Box<user_liquidity::UserLiquidity>),
@@ -30,6 +34,28 @@ impl<'a> carbon_core::account::AccountDecoder<'a> for LeveragedPredictionDecoder
 
         let data = account.data.as_slice();
 
+        {
+            if let Some(decoded) = claim_receipt::ClaimReceipt::decode(data) {
+                return Some(carbon_core::account::DecodedAccount {
+                    lamports: account.lamports,
+                    data: LeveragedPredictionAccount::ClaimReceipt(Box::new(decoded)),
+                    owner: account.owner,
+                    executable: account.executable,
+                    rent_epoch: account.rent_epoch,
+                });
+            }
+        }
+        {
+            if let Some(decoded) = faucet_stats::FaucetStats::decode(data) {
+                return Some(carbon_core::account::DecodedAccount {
+                    lamports: account.lamports,
+                    data: LeveragedPredictionAccount::FaucetStats(Box::new(decoded)),
+                    owner: account.owner,
+                    executable: account.executable,
+                    rent_epoch: account.rent_epoch,
+                });
+            }
+        }
         {
             if let Some(decoded) = market::Market::decode(data) {
                 return Some(carbon_core::account::DecodedAccount {

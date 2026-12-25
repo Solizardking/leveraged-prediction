@@ -14,6 +14,7 @@ use carbon_core::deserialize::ArrangeAccounts;
 )]
 pub enum CpiEvent {
     FallbackPayoutClaimed(events::fallback_payout_claimed::FallbackPayoutClaimedEvent),
+    FaucetClaimed(events::faucet_claimed::FaucetClaimedEvent),
     LiquidityDeposited(events::liquidity_deposited::LiquidityDepositedEvent),
     MarketModeChanged(events::market_mode_changed::MarketModeChangedEvent),
     PositionClosed(events::position_closed::PositionClosedEvent),
@@ -48,6 +49,9 @@ impl CpiEvent {
             events::fallback_payout_claimed::FallbackPayoutClaimedEvent::decode(event_data)
         {
             return Some(CpiEvent::FallbackPayoutClaimed(decoded));
+        }
+        if let Some(decoded) = events::faucet_claimed::FaucetClaimedEvent::decode(event_data) {
+            return Some(CpiEvent::FaucetClaimed(decoded));
         }
         if let Some(decoded) =
             events::liquidity_deposited::LiquidityDepositedEvent::decode(event_data)

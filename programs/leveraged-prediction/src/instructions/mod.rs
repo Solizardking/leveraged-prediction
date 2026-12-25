@@ -27,8 +27,9 @@ use crate::{
     MARKET_SEED, MAX_MARKET_EQUITY, MAX_POSITION_COLLATERAL, MIN_MARKET_EQUITY,
     MIN_POSITION_COLLATERAL, ORACLE_EXPONENT, ORACLE_MAX_AGE_SECONDS, ORACLE_MAX_CONFIDENCE_BPS,
     ORACLE_PROGRAM_ID, POSITION_DURATION_SECONDS, PROFIT_FEE_BPS, PROTOCOL_FEE_SHARE_BPS,
-    SAFETY_BUFFER_BPS, SETTLEMENT_BUFFER_SECONDS, SETTLEMENT_TASK_INTERVAL_MILLIS,
-    SETTLEMENT_TASK_ITERATIONS, USER_LIQUIDITY_SEED, USER_OPEN_COLLATERAL_BPS, USER_POSITIONS_SEED,
+    RESCUE_DELAY_SECONDS, SAFETY_BUFFER_BPS, SETTLEMENT_BUFFER_SECONDS,
+    SETTLEMENT_TASK_INTERVAL_MILLIS, SETTLEMENT_TASK_ITERATIONS, USER_LIQUIDITY_SEED,
+    USER_OPEN_COLLATERAL_BPS, USER_POSITIONS_SEED,
 };
 
 const DELEGATED_STATE_COMMIT_FREQUENCY_MS: u32 = 10_000;
@@ -47,6 +48,7 @@ pub mod initialize_user_liquidity;
 pub mod initialize_user_positions;
 pub mod open_position;
 pub mod request_withdrawal;
+pub mod rescue_position;
 pub mod set_market_mode;
 pub mod settle_position;
 pub mod undelegate_user_liquidity;
@@ -65,6 +67,7 @@ pub use initialize_user_liquidity::InitializeUserLiquidity;
 pub use initialize_user_positions::InitializeUserPositions;
 pub use open_position::OpenPosition;
 pub use request_withdrawal::ManageWithdrawal;
+pub use rescue_position::RescuePosition;
 pub use set_market_mode::AdminMarket;
 pub use settle_position::SettlePosition;
 pub use undelegate_user_liquidity::UndelegateUserLiquidity;

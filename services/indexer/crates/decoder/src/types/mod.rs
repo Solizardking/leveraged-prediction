@@ -3,6 +3,7 @@
 pub mod compact_position;
 pub mod direction;
 pub mod fallback_payout_claimed;
+pub mod faucet_claimed;
 pub mod liquidity_deposited;
 pub mod market_liquidity;
 pub mod market_mode;
@@ -19,6 +20,7 @@ pub mod withdrawal_requested;
 pub use self::compact_position::*;
 pub use self::direction::*;
 pub use self::fallback_payout_claimed::*;
+pub use self::faucet_claimed::*;
 pub use self::liquidity_deposited::*;
 pub use self::market_liquidity::*;
 pub use self::market_mode::*;

@@ -52,4 +52,6 @@ pub enum ErrorCode {
     InsufficientSessionTokenAllowance,
     #[msg("the first-100 faucet claim cap has been reached")]
     FaucetCapReached,
+    #[msg("the position can still be closed by its scheduler")]
+    RescueTooEarly,
 }

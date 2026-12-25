@@ -17,7 +17,8 @@ use carbon_leveraged_prediction_decoder::{
         withdrawal_requested::WithdrawalRequestedEvent,
     },
     instructions::{
-        DepositLiquidity, LeveragedPredictionInstruction, OpenPosition, SettlePosition,
+        DepositLiquidity, LeveragedPredictionInstruction, OpenPosition, RescuePosition,
+        SettlePosition,
     },
     types::{CompactPosition, Direction, MarketLiquidity, MarketMode, PositionOutcome},
     LeveragedPredictionDecoder, PROGRAM_ID,
@@ -63,7 +64,7 @@ fn fixture_matches_the_checked_idl_surface() {
     assert_eq!(fixture.program_id, PROGRAM_ID.to_string());
     // Full IDL inventory; decoder execution coverage is tracked separately.
     assert_eq!(fixture.accounts.len(), 6);
-    assert_eq!(fixture.instructions.len(), 19);
+    assert_eq!(fixture.instructions.len(), 20);
     assert_eq!(fixture.events.len(), 10);
 
     for (section, expected) in [
@@ -216,6 +217,13 @@ fn decodes_position_and_liquidity_instructions() {
         ),
         (
             bytes(
+                &fixture.instructions["rescue_position"],
+                &RescuePosition { nonce: 4 },
+            ),
+            "rescue",
+        ),
+        (
+            bytes(
                 &fixture.instructions["deposit_liquidity"],
                 &DepositLiquidity {
                     amount: 100,
@@ -238,6 +246,7 @@ fn decodes_position_and_liquidity_instructions() {
             (expected, decoded.data),
             ("open", LeveragedPredictionInstruction::OpenPosition(_))
                 | ("settle", LeveragedPredictionInstruction::SettlePosition(_))
+                | ("rescue", LeveragedPredictionInstruction::RescuePosition(_))
                 | (
                     "deposit",
                     LeveragedPredictionInstruction::DepositLiquidity(_)

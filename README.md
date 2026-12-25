@@ -23,6 +23,10 @@ user token account fixed in the task at open time. If that destination is
 unavailable, settlement uses the canonical USDC ATA owned by `UserPositions`;
 the user later drains it with `claim_fallback_payout`.
 
+If the scheduler never closes a position, anyone can call `rescue_position` from
+60 seconds after its expiry. It refunds the collateral to the user's canonical
+payout escrow, never to an account chosen by the caller.
+
 The program expects canonical SPL token accounts materialized on the ER from
 external Ephemeral SPL Token custody. Market pool and fee custody are isolated
 per Market while every Market uses the ProtocolConfig USDC mint.

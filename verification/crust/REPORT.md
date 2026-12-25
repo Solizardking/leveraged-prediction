@@ -7,7 +7,7 @@ Research only. This is not an audit and says nothing about any deployed program.
 
 ## Result
 
-**The settlement arithmetic and the at-most-once rule are proved for hand-written models. Nothing yet shows that the compiled program follows those models when it moves money.** The only instructions run from the compiled program so far create two empty accounts.
+**The settlement arithmetic and the at-most-once rule are proved for hand-written models. Nothing yet shows that the compiled program follows those models when it pays a win or a loss.** The compiled program has only been run to create two empty accounts and, since this review, to refund positions in a few cases.
 
 | Property | Proved about a model | Seen in the Rust source, run natively | Seen in the compiled program |
 | --- | --- | --- | --- |
@@ -15,7 +15,7 @@ Research only. This is not an audit and says nothing about any deployed program.
 | Bounded arithmetic | Yes, for the program's limits | Same 56,832 cases | Nothing |
 | Solvency and reserve | Yes, for any sequence of calls | Unit tests of the check when a position opens | Nothing |
 | At most one settlement or refund | Yes, for any sequence of calls | Position lookup only | Nothing. The test meant to show it was broken and has not been run since the fix (finding 1) |
-| At least one settlement or refund | **No** | Nothing | Nothing (finding 2) |
+| At least one settlement or refund | **No.** Only that a refund is always possible | Nothing | A rescue refund works, with made-up accounts (finding 2) |
 | Liquidity share pricing | **No** | Unit tests with a few values | Nothing |
 
 ## What was run again for this report
@@ -41,6 +41,7 @@ Crust's checker is stricter than the repo's CI. It replays every declaration thr
 - `open_positions_stay_backed`: the pool holds at least six times the open collateral.
 - `a_payment_never_lacks_funds`: so the next settlement or refund can always be paid.
 - `a_position_closes_at_most_once` and `a_retry_changes_nothing`.
+- `an_open_position_can_always_be_refunded`: added with the rescue in finding 2.
 - `a_settlement_pays_and_is_counted`: a settlement of an open position pays the exact amounts. This stops the at-most-once rule from being true only because nothing ever happens.
 
 Two more theorems answer gaps listed in [the verification README](../README.md), still only on paper:
@@ -50,7 +51,7 @@ Two more theorems answer gaps listed in [the verification README](../README.md),
 
 Five deliberate mistakes in the model were tried, such as not counting a closing or not crediting fees. Each one made a proof fail.
 
-**A versioned evidence set**, [`evidence-set.json`](evidence-set.json), in Crust's `crust/evidence-set/draft-1` format. It has three `model` rows with 47 theorems, including helper lemmas.
+**A versioned evidence set**, [`evidence-set.json`](evidence-set.json), in Crust's `crust/evidence-set/draft-1` format. It has three `model` rows with 48 theorems, including helper lemmas.
 
 **It has no `executable` row, on purpose.** Crust proves compiled bytes only for programs written in Crust, and Lever is an Anchor program. The format has no row for test results either, so the native and compiled observations are listed only in this report. They are not written down as proofs.
 
@@ -58,7 +59,9 @@ Five deliberate mistakes in the model were tried, such as not counting a closing
 
 1. **The local retry test could not pass. Fixed after this review, but the full test has not been run.** At the reviewed commit, `readBalances` in `tests/local-full-flow.test.ts` read three accounts, but its callers unpacked four values. The escrow balance was always `undefined`, so the direct escrow checks always passed and the check inside the retry window always failed. It now reads the escrow account too, and `pnpm typecheck` fails if an account is left out. Until the full local test passes, there is still no runtime evidence for retries.
 
-2. **At most once is proved. At least once is not.** Only `settle_position` closes a position, and only the scheduler can sign for it. The task runs 25 times, one second apart, and refunds start 20 seconds after opening. That leaves about five tries for a refund. If they all fail, this source has no other way to close the position. The user's collateral stays in the pool, and liquidity providers can't deposit or withdraw, because both need a market with no open positions. This was read from the source and not reproduced.
+2. **At most once is proved. At least once is not. A rescue was added after this review.** At the reviewed commit, only `settle_position` closes a position, and only the scheduler can sign for it. The task runs 25 times, one second apart, and refunds start 20 seconds after opening. That leaves about five tries for a refund. If they all fail, this source has no other way to close the position. The user's collateral stays in the pool, and liquidity providers can't deposit or withdraw, because both need a market with no open positions. This was read from the source and not reproduced.
+
+   `rescue_position` now lets anyone refund such a position from 60 seconds after its expiry. The collateral can only go to the user's own payout escrow. [A test](../litesvm_rescue_position.py) runs it in the compiled program with made-up accounts: too early, wrong escrow, wrong user, repeats, both orders with a scheduler refund, and a pool that can't pay. It still needs somebody to call it and a running rollup, so a refund is possible but not guaranteed. No app or service calls it yet, and it is not deployed.
 
 3. **One theorem assumes something the program does not check.** `withdrawal_preserves_backing` assumes that a safety reserve stays behind after a withdrawal. `execute_withdrawal` does not check that. It requires no open positions, and a close-only market can be emptied. No loss follows from this, because nothing is owed at that point. The ledger models the real rule.
 
@@ -85,8 +88,8 @@ The ledger is more permissive than the program. It has no size limits, position 
 ## Next steps
 
 1. Run the local MagicBlock test with the fix for finding 1, and keep its output.
-2. Run `settle_position` from the compiled program in LiteSVM with made-up accounts, and compare every balance with the ledger. Cover a win, a loss with no payout, a refund, a repeat after each, the escrow path and a failed transfer. This would be the first evidence about how the compiled program moves money. LiteSVM can skip signature checks, so it needs no scheduler key. It would not test the real scheduler.
-3. Decide what should happen to a position when the scheduler never settles it.
+2. Run `settle_position` from the compiled program in LiteSVM with made-up accounts, and compare every balance with the ledger. Cover a win, a loss with no payout, a repeat after each and the escrow path. The rescue test already does this for refunds, and its setup can be reused. LiteSVM can skip signature checks, so it needs no scheduler key. It would not test the real scheduler.
+3. Decide who calls `rescue_position`: a button in the app, a small service, or both.
 4. Model share pricing for deposits and withdrawals, including rounding.
 5. Ask for an `observed` row in Crust's format, so that test results get a place that can't be confused with a proof.
 
@@ -98,4 +101,4 @@ You need Python 3.10 or later, Lean 4.36.0 and a Crust checkout at the commit ab
 CRUST_LEAN=/path/to/lean python3 verification/crust/evidence.py check --crust /path/to/Crust
 ```
 
-It proves all 47 theorems again and compares the result with the file. It exits with 0 when they match, 1 when something differs or is not proved, and 3 when it could not finish. CI does not run it yet.
+It proves all 48 theorems again and compares the result with the file. It exits with 0 when they match, 1 when something differs or is not proved, and 3 when it could not finish. CI does not run it yet.
